@@ -24,7 +24,7 @@ arguments
     Hb (1,1) double = 15
     PaO2 (1,1) double = 120
     PaCO2 (1,1) double = 37.6
-    modelOpts.CrhoK (1,1) double {mustBePositive} = 2.10
+    modelOpts.CrhoK (1,1) double {mustBePositive} = 2.1
 end
 disp('Parsing arguments for the flow diffusion qBOLD wrapper function.')
 disp('Filepaths:')
@@ -98,11 +98,8 @@ fixedP.w = 1e4; % tested weights for the constraint of sum of compartment suscep
 fixedP.DeltaXi_RBCo_Water = (-4*pi*0.014); % ppm SI - Susceptibility difference between fully oxygenated RBC and water in SI Berg et al., 2021
 fixedP.DeltaXi0 = (4*pi*0.264); % ppm SI - Susceptibility difference between fully oxygenated and fully deoxygenated RBC in SI
 % Tissue compartment contributions:
-% R2s_t=3.74*fixedP.B0+9.77;
-% R2_t=1.75*fixedP.B0+7.77;
-% fixedP.R2p_t=R2s_t-R2_t;
 fixedP.R2p_t=0;
-fixedP.Crho_k=modelOpts.CrhoK; % s⁻¹ g⁻β dLβ / (µmol/mmHg/ml/min) default 2.10 (data driven voxel wise); 8.8 Arho/k in AMC paper
+fixedP.Crho_k=modelOpts.CrhoK; % s⁻¹ g⁻β dLβ / (µmol/mmHg/ml/min) default 2.1 (data driven); 8.8 Arho/k in AMC paper
 fixedP.C=fixedP.Crho_k*fixedP.k/fixedP.rho; % s⁻¹ extract rho and k from the C*rho/k factor for CBV and MTTcap calculations
 
 %% fixed input parameters in model
@@ -324,13 +321,11 @@ eCBV = funcCBV(cbf,eYv,initP.Hb,initP.CaO2,initP.P50,initP.PmO2,fixedP);
 eOEF = funcOEF(eYv,initP.Hb,initP.CaO2,fixedP);
 eMTT=(eCBV.*100./cbf).*60;
 eCMRO2=cbf.*eOEF.*initP.CaO2.*0.01.*fixedP.O2conv; % µmolO2/100g/min
-%MTTcap=funcMTTcap(eYv,initP.Hb,initP.CaO2,initP.P50,initP.PmO2,fixedP); 
 MTTcap=funcMTTcap(cbf,eCBV,fixedP);
 end
 
 %% Physiological models
 function SaO2=calc_SaO2(PaO2,P50,h)
-%SaO2=1./((23400./(PaO2.^3+150*PaO2))+1);
 SaO2=1/(1+(P50/PaO2)^h);
 end
 
@@ -345,12 +340,10 @@ end
 
 function cbv=funcCBV(cbf,y,hb,cao2,p50,pmo2,fixedP)
 oef=funcOEF(y,hb,cao2,fixedP);
-% cbv=r.*(cbf.*0.01.*oef.*cao2.*0.01.*fixedP.O2conv)./(fixedP.k.*(p50.*(2./oef-1).^(1/fixedP.h)-pmo2));
 cbv=fixedP.rho.*(cbf.*0.01.*oef.*cao2.*0.01.*fixedP.O2conv)./(fixedP.k.*(p50.*(2./oef-1).^(1/fixedP.h)-pmo2)); % rho and k are now combined in the A*rho/k factor based on the paper of AMC
 end 
 
 function xintra=funcXintra(y,hct,fixedP)
-%xintra=funcCBV(cbf,y,hb,cao2,r,p50,pmo2,fixedP).*(fixedP.DeltaXi0.*(1-y)+fixedP.DeltaXi_RBCo_Water).*hct; % x = [CBV,Y,Hct] Intravascular magnetic susceptibility [ppm SI]
 xintra=(fixedP.DeltaXi0.*(1-y)+fixedP.DeltaXi_RBCo_Water).*hct; % CBV was removed to keep units consistant with integration of Arho/k
 end
 
@@ -358,11 +351,6 @@ function r2pintra=funcR2Pintra(cbf,y,hb,hct,cao2,p50,pmo2,fixedP)
 xintra=funcXintra(y,hct,fixedP);
 r2pintra=funcCBV(cbf,y,hb,cao2,p50,pmo2,fixedP).*fixedP.C.*(fixedP.Gblood*1e6).*abs(xintra*1e-6); % x = [Xintra] Intravascular contribution to signal decay R2' [Hz]
 end
-
-% function MTTcap=funcMTTcap(y,hb,cao2,p50,pmo2,fixedP)
-% oef=funcOEF(y,hb,cao2,fixedP);
-% MTTcap=(oef.*cao2.*fixedP.O2conv)./(fixedP.k.*(p50.*((2/oef)-1)^(1/fixedP.h)-pmo2));
-% end
 
 function MTTcap=funcMTTcap(cbf,cbv,fixedP)
 MTTcap=60*(cbv/(cbf*0.01*fixedP.rho));
