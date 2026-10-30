@@ -2,6 +2,7 @@ import numpy as np
 from scipy.signal import fftconvolve
 from scipy.stats import gaussian_kde
 import seaborn as sns
+import matplotlib.pyplot as plt
 
 def _quantile_to_level(density, quantile):
      """seaborn's iso-proportion -> iso-density mapping (seaborn/distributions.py)."""
@@ -171,12 +172,11 @@ Hb_values_heatmap = [10, 12, 14, 16]
 R2p_values_heatmap = [0.4, 5.0, 6.0, 7.0, 8.0]
 MTTcap_values_heatmap = [1.0, 2.0, 3.0, 4.0]
 
-def error_heatmap(ax, grid, x_edges, y_edges, x_ticks, y_ticks, vmax, label, cmap=None):
+def error_heatmap(ax, grid, x_edges, y_edges, x_ticks, y_ticks, vmax, cmap=None):
     """Binned error map on numeric axes (replaces sns.heatmap + nearest_tick_labels, which snapped ticks to bin centres).
     Each bin is drawn between its true edges, so ticks sit at their exact values and equal steps look equal.
     grid: rows = y bins, columns = x bins, i.e. the `statistic` of binned_statistic_2d(y, x, ...). Empty bins (NaN) show the black background."""
     mesh = ax.pcolormesh(x_edges, y_edges, np.ma.masked_invalid(grid), cmap=cmap or parula_map, vmin=0, vmax=vmax, shading="flat")
-    ax.figure.colorbar(mesh, ax=ax, label=label, shrink=0.75, aspect=10, ticks=[0, vmax])
     ax.set_xticks(x_ticks)
     ax.set_yticks(y_ticks)
     ax.set_xlim(x_edges[0], x_edges[-1])
@@ -187,3 +187,20 @@ def error_heatmap(ax, grid, x_edges, y_edges, x_ticks, y_ticks, vmax, label, cma
     ax.tick_params(length=0)
     ax.invert_yaxis() # y increases downwards, as in the article and in the cBOLD paper
     return mesh
+
+
+def error_figure(panels, vmax, cbar_label, cmap=None, x_ticks=MTTcap_values_heatmap, x_label=r"$MTT_{cap}$ (s)"):
+    """Article error-map figure: up to 6 panels (A-F, 2 rows x 3) of binned RMSE vs MTTcap, one shared colour bar at the bottom.
+    panels: list of dicts with keys grid, x_edges, y_edges, y_ticks, y_label, one per scenario in panel order."""
+    fig, axes = plt.subplots(2, 3, figsize=(8.5, 6.3), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.04, h_pad=0.04, wspace=0.04, hspace=0.04)
+    for i, (ax, p) in enumerate(zip(axes.flat, panels)):
+        mesh = error_heatmap(ax, p["grid"], p["x_edges"], p["y_edges"], x_ticks, p["y_ticks"], vmax, cmap)
+        ax.set_ylabel(p["y_label"])
+        ax.set_xlabel(x_label if i >= 3 else "")
+        ax.tick_params(labelbottom=i >= 3)  # x tick labels on the bottom row only, as in the article
+        ax.text(0, 1.02, "ABCDEF"[i], transform=ax.transAxes, fontsize=16, fontweight="bold", ha="left", va="bottom")
+    for ax in axes.flat[len(panels):]:
+        ax.set_visible(False)
+    fig.colorbar(mesh, ax=axes, orientation="horizontal", shrink=0.4, aspect=30, pad=0.02, ticks=[0, vmax], label=cbar_label)
+    return fig
