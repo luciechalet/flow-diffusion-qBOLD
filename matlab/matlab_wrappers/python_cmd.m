@@ -1,5 +1,5 @@
 % Aug 2026, Lucie Chalet, University of Chieti-Pescara
-% Returns the shell prefix that runs python: $PYTHON, fallsback to python3 (python on Windows).
+% Returns the shell prefix that runs python: the pipeline's micromamba environment if $MAMBA_ENV_UTILITIES is set, otherwise $PYTHON, falling back to python3 (python on Windows).
 % Usage:
 %       cmd = sprintf('%s "%s" --json_path %s ...', python_cmd(), json_edit, ...);
 
