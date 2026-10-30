@@ -19,7 +19,8 @@ Requirements: MATLAB with the Optimization Toolbox (`fsolve`) and the Image Proc
 
 ## Data
 
-No images are shared. The calibration and the figures use a table of per-subject ROI medians (to be added).
+The calibration and the figures use a table of per-subject ROI medians.
+*In vivo* data used in the article may be shared upon reasonable request to the corresponding author.
 
 ## License
 
