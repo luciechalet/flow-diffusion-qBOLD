@@ -23,4 +23,5 @@ No images are shared. The calibration and the figures use a table of per-subject
 
 ## License
 
-To be decided.
+MIT, see `LICENSE`.
+
