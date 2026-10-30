@@ -42,3 +42,16 @@ def sample_physiology(n, seed=0):
         rejected += (~ok).sum()
     print(f"sample_physiology: {n} samples (seed {seed}); {rejected} draws rejected for PmO2 >= PO2_cap ({rejected / (n + rejected) * 100:.2f} % of all draws)")
     return pd.concat(parts, ignore_index=True)
+
+
+def forward(d, Crho_k):
+    """Forward flow-diffusion qBOLD model (old cell 11): the 'measured' R2' (s-1) and CBF (mL/100g/min) of each sample for a given Cρ/k."""
+    d = d.copy()
+    d["SO2"] = fm.calc_SO2(d["OEF"], d["Hb"], d["CaO2"])
+    d["chi_blood"] = fm.calc_chi_blood(d["SO2"], d["Hct"])
+    d["R2p"] = fm.calc_R2p(d["CBVdHb"], d["chi_blood"], C_factor=Crho_k * fm.k / fm.rho, Dr_cylinders=fm.Dr_cylinders)
+    d["CBF"] = fm.calc_CBF(d["CBVdHb"], d["OEF"], d["CaO2"], d["P50"], d["PmO2"])
+    q = [0.025, 0.5, 0.975]
+    print(f"forward (Cρ/k = {Crho_k:.3f}): R2' quantiles 2.5/50/97.5 % = {d['R2p'].quantile(q).round(2).tolist()} s-1; "
+          f"CBF = {d['CBF'].quantile(q).round(1).tolist()} mL/100g/min; min CBF = {d['CBF'].min():.2g}")
+    return d
