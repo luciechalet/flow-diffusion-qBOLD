@@ -5,6 +5,7 @@ import pandas as pd
 from scipy.stats import truncnorm
 import flow_diff_qBOLD_model as fm
 import os
+from scipy.stats import truncnorm, binned_statistic_2d
 
 KPA_TO_MMHG = 7.50062  # 1 kPa = 7.50062 mmHg
 
@@ -120,3 +121,17 @@ def run_scenario(d, scenario, Crho_k, sigma_R2p=None, seed=1):
     d["CBVdHb_recovered"] = fm.calc_CBVdHb(CBF, d["OEF_recovered"], CaO2, P50, PmO2)
     d["MCTT_recovered"] = fm.calc_MCTT(CBF, d["CBVdHb_recovered"])
     return d
+
+
+def error_summary(r, param, y, y_range, x="MCTT_recovered", x_range=(0.5, 4), bins=40):
+    """Error of param ("OEF" or "CBVdHb", in %) for one solved scenario: overall summary, and RMSE binned on (y, x) for plot_utils.error_figure.
+    Evaluated only on samples an in vivo inversion keeps (wrapper_flow_diffusion_qBOLD.m): measured CBF in (10, 100] mL/100g/min and R2' > 0,
+    and solved (recovered value not NaN). Returns (panel dict: grid, x_edges, y_edges; summary dict)."""
+    kept = (r["CBF_measured"] > 10) & (r["CBF_measured"] <= 100) & (r["R2p_measured"] > 0)
+    solved = kept & r[f"{param}_recovered"].notna()
+    s = r[solved]
+    err = (s[f"{param}_recovered"] - s[param]) * 100  # %: percentage points of OEF, mL/100 mL of CBVdHb
+    stat, y_edges, x_edges, _ = binned_statistic_2d(s[y], s[x], err**2, statistic="mean", bins=bins, range=[y_range, x_range])
+    summary = {"param": param, "n": len(r), "kept_%": kept.mean() * 100, "unsolved_%_of_kept": (kept & ~solved).sum() / kept.sum() * 100,
+               "RMSE_%": np.sqrt((err**2).mean()), "bias_%": err.mean(), "r": np.corrcoef(s[param], s[f"{param}_recovered"])[0, 1]}
+    return {"grid": np.sqrt(stat), "x_edges": x_edges, "y_edges": y_edges}, summary
