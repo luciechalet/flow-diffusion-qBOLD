@@ -204,3 +204,26 @@ def error_figure(panels, vmax, cbar_label, cmap=None, x_ticks=MTTcap_values_heat
         ax.set_visible(False)
     fig.colorbar(mesh, ax=axes, orientation="horizontal", shrink=0.4, aspect=30, pad=0.02, ticks=[0, vmax], label=cbar_label)
     return fig
+
+
+def ba_plot(ax, d, res, x="cBOLD", y="mqBOLD-flowD", label="", unit="", decimals=1, ylim_pct=None):
+    """Bland-Altman plot of y - x on ax, with bias and limits of agreement from res (an agreement() result)."""
+    avg, diff = (d[x] + d[y]) / 2, d[y] - d[x]
+    ax.axhspan(res["loa_low"], res["loa_high"], color="0.93", zorder=0)
+    ax.axhline(0, color="0.6", lw=0.8, zorder=1)
+    for k, ls in [("bias", "-"), ("loa_low", "--"), ("loa_high", "--")]:
+        ax.axhline(res[k], color="0.2", lw=1.2, ls=ls, zorder=2)
+    ax.scatter(avg, diff, s=25, color="black", edgecolor="white", linewidth=0.8, zorder=3)
+    ax.set_xlabel(f"Mean of the two measurements [{unit}]")
+    ax.set_ylabel(f"Difference [{unit}]")
+    ax.set_title(f"{label}\nICC = {res['icc']:.2f} [{res['icc_ci_low']:.2f}, {res['icc_ci_high']:.2f}]", fontsize=10)
+    if ylim_pct is not None:  # y-range = ± ylim_pct % of the mean value: same relative zoom for every map, units unchanged
+        half = ylim_pct / 100 * avg.mean()
+        ax.set_ylim(-half, half)
+        if max(abs(res["loa_low"]), abs(res["loa_high"]), diff.abs().max()) > half:
+            print(f"ba_plot '{label}': a point or LoA lies outside ±{ylim_pct}% of the mean and is cut off; raise ylim_pct")
+    # value labels last, once the y-range is final: a LoA label within 5 % of the y-range of the bias label would overlap it, so it is dropped
+    y0, y1 = ax.get_ylim()
+    for k in ["bias", "loa_low", "loa_high"]:
+        if k == "bias" or abs(res[k] - res["bias"]) >= 0.05 * (y1 - y0):
+            ax.text(1.01, res[k], f"{res[k]:.{decimals}f}", transform=ax.get_yaxis_transform(), va="center", fontsize=8, color="0.2")
