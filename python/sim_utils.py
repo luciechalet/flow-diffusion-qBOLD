@@ -116,10 +116,11 @@ def run_scenario(d, scenario, Crho_k, sigma_R2p=None, seed=1):
         sigma = rng.normal(CBF / ASL_SNR, CBF / ASL_SNR_SD)
         CBF = CBF + rng.normal(0, np.abs(sigma))
     d["R2p_measured"], d["CBF_measured"] = R2p, CBF
-    SO2, d["fval"] = fm.flow_diffusion_qBOLD_solver_vec(R2p, CBF, CaO2, P50, Hb, Hct, Crho_k * fm.k / fm.rho, PmO2=PmO2)
-    d["OEF_recovered"] = fm.calc_OEF(SO2, Hb, CaO2)
-    d["CBVdHb_recovered"] = fm.calc_CBVdHb(CBF, d["OEF_recovered"], CaO2, P50, PmO2)
-    d["MCTT_recovered"] = fm.calc_MCTT(CBF, d["CBVdHb_recovered"])
+    with np.errstate(divide="ignore", invalid="ignore"):  # expected at the solver's bracket edge (OEF = OEF_cap: CBVdHb -> inf) and for OEF > 1 (NaN, counted as unsolved)
+        SO2, d["fval"] = fm.flow_diffusion_qBOLD_solver_vec(R2p, CBF, CaO2, P50, Hb, Hct, Crho_k * fm.k / fm.rho, PmO2=PmO2)
+        d["OEF_recovered"] = fm.calc_OEF(SO2, Hb, CaO2)
+        d["CBVdHb_recovered"] = fm.calc_CBVdHb(CBF, d["OEF_recovered"], CaO2, P50, PmO2)
+        d["MCTT_recovered"] = fm.calc_MCTT(CBF, d["CBVdHb_recovered"])
     return d
 
 
