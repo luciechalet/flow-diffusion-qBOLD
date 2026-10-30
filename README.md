@@ -1,0 +1,26 @@
+# Flow-diffusion qBOLD
+
+Code for Chalet et al., *Flow-diffusion qBOLD MRI: a physiology-informed framework for oxygen metabolism mapping* (NeuroImage, under revision).
+
+## Contents
+
+| Folder | What | Used for |
+|---|---|---|
+| `python/flow_diff_qBOLD_model.py` | Flow-diffusion qBOLD forward model and solver | Simulations, calibration |
+| `matlab/matlab_wrappers/wrapper_flow_diffusion_qBOLD.m` | Voxelwise inversion | In vivo OEF, CBVdHb, MTTcap, CMRO2 maps |
+
+Notebooks for the simulations, the calibration and the main figures: to be added.
+
+## MATLAB inversion
+
+The model equations and the solver can be found as local functions at the end of the wrapper (lines 302–368). `matlab/python_functions/` writes the JSON sidecars of the output maps.
+
+Requirements: MATLAB with the Optimization Toolbox (`fsolve`) and the Image Processing Toolbox (`niftiread`, `niftiwrite`). Tested on MATLAB 2022b and 2025a.
+
+## Data
+
+No images are shared. The calibration and the figures use a table of per-subject ROI medians (to be added).
+
+## License
+
+To be decided.
