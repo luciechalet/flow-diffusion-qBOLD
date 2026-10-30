@@ -70,3 +70,53 @@ def calibrate_Crho_k(data_dir, cbold="cBOLD_rsCBF_submitted", roi="cortical GM",
     cbv = fm.calc_CBVdHb(m[("qBOLD", "CBF")], oef, CaO2, P50, PmO2)
     chi = fm.calc_chi_blood(fm.calc_SO2(oef, p["Hb"], CaO2), Hct)
     return fm.calc_Crho_k(m[("qBOLD", "R2'")], cbv, chi).rename("Crho_k")
+
+
+ASL_SNR, ASL_SNR_SD = 6.1, 5.4  # CBF SNR, Chiarelli et al 2022 doi.org/10.1177/0271678X221077332
+SCENARIOS = ["ideal", "PmO2_0", "PmO2_10", "no_gas", "Hb_male", "Hb_female", "R2p_noise", "CBF_noise", "R2p_CBF_noise"]
+
+
+def load_sigma_R2p(data_dir):
+    """Per-subject σ_R2' (s-1) propagated from the T2* and T2 noise (old cell 38): sqrt((R2*·σ_T2*/T2*)² + (R2·σ_T2/T2)²)."""
+    s = pd.read_csv(os.path.join(data_dir, "snr_summary.csv")).set_index("subject")
+    R2s, R2 = 1000 / s["T2s_brain_median"], 1000 / s["T2_brain_median"]
+    return np.sqrt((R2s * s["sigma_T2s"] / s["T2s_brain_median"])**2 + (R2 * s["sigma_T2"] / s["T2_brain_median"])**2).rename("sigma_R2p")
+
+
+def run_scenario(d, scenario, Crho_k, sigma_R2p=None, seed=1):
+    """Invert the simulated R2' and CBF under one scenario (old cells 12, 18, 25, 30, 40, 45, 50); adds the measured inputs,
+    OEF_recovered, CBVdHb_recovered, MCTT_recovered and fval. What the inversion is given, per scenario:
+      ideal              everything true
+      PmO2_0, PmO2_10    PmO2 fixed to 0 or 10 mmHg
+      no_gas             PaO2, PaCO2 fixed to the prior means (P50 and CaO2 from them; measured Hb)
+      Hb_male, Hb_female Hb fixed to HB_MALE or HB_FEMALE (CaO2, Hct and OEF from it)
+      R2p_noise          R2' + N(0, σ), σ per sample from N(mean, SD) of the per-subject sigma_R2p (load_sigma_R2p)
+      CBF_noise          CBF + N(0, |σ|), σ per sample from N(CBF/ASL_SNR, CBF/ASL_SNR_SD), as in the article
+      R2p_CBF_noise      both noises"""
+    if scenario not in SCENARIOS:
+        raise ValueError(f"unknown scenario {scenario!r}; one of {SCENARIOS}")
+    rng = np.random.default_rng(seed)
+    d = d.copy()
+    R2p, CBF = d["R2p"], d["CBF"]
+    CaO2, P50, Hb, Hct, PmO2 = d["CaO2"], d["P50"], d["Hb"], d["Hct"], d["PmO2"]
+    if scenario in ("PmO2_0", "PmO2_10"):
+        PmO2 = float(scenario.split("_")[1])
+    if scenario == "no_gas":
+        P50 = fm.calc_P50(PRIORS["PaCO2"][0])
+        CaO2 = fm.calc_CaO2(PRIORS["PaO2"][0], P50, Hb=Hb)
+    if scenario in ("Hb_male", "Hb_female"):
+        Hb = HB_MALE if scenario == "Hb_male" else HB_FEMALE
+        CaO2 = fm.calc_CaO2(d["PaO2"], P50, Hb=Hb)
+        Hct = 3 * Hb * 1e-2 * 0.85
+    if scenario in ("R2p_noise", "R2p_CBF_noise"):
+        sigma = rng.normal(sigma_R2p.mean(), sigma_R2p.std(), len(d))
+        R2p = R2p + rng.normal(0, sigma)
+    if scenario in ("CBF_noise", "R2p_CBF_noise"):
+        sigma = rng.normal(CBF / ASL_SNR, CBF / ASL_SNR_SD)
+        CBF = CBF + rng.normal(0, np.abs(sigma))
+    d["R2p_measured"], d["CBF_measured"] = R2p, CBF
+    SO2, d["fval"] = fm.flow_diffusion_qBOLD_solver_vec(R2p, CBF, CaO2, P50, Hb, Hct, Crho_k * fm.k / fm.rho, PmO2=PmO2)
+    d["OEF_recovered"] = fm.calc_OEF(SO2, Hb, CaO2)
+    d["CBVdHb_recovered"] = fm.calc_CBVdHb(CBF, d["OEF_recovered"], CaO2, P50, PmO2)
+    d["MCTT_recovered"] = fm.calc_MCTT(CBF, d["CBVdHb_recovered"])
+    return d
