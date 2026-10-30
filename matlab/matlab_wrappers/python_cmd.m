@@ -1,7 +1,5 @@
 % Aug 2026, Lucie Chalet, University of Chieti-Pescara
-% Returns the shell prefix that runs python inside the pipeline's micromamba
-% environment, so the MATLAB wrappers resolve python the same way the master_*.sh
-% files do (micromamba run -n "$MAMBA_ENV_UTILITIES" python).
+% Returns the shell prefix that runs python: $PYTHON, fallsback to python3 (python on Windows).
 % Usage:
 %       cmd = sprintf('%s "%s" --json_path %s ...', python_cmd(), json_edit, ...);
 
@@ -15,10 +13,18 @@ function prefix = python_cmd()
 
     env_name = getenv('MAMBA_ENV_UTILITIES');
     if isempty(env_name)
-        error("python_cmd:NoEnv", ...
-            ["MAMBA_ENV_UTILITIES is not set, so the python environment cannot be resolved. " + ...
-            "Source master_vars.sh before launching MATLAB, or for a standalone run: " + ...
-            "setenv('MAMBA_ENV_UTILITIES', 'neuroimaging')"])
+        % Standalone use outside the pipeline: json_edit.py only needs the Python
+        % standard library, so any python 3 works. Set $PYTHON to choose one.
+        py = getenv('PYTHON');
+        if isempty(py)
+            if ispc
+                py = 'python';
+            else
+                py = 'python3';
+            end
+        end
+        prefix = sprintf('"%s"', py);
+        return
     end
 
     prefix = sprintf('"%s" run -n "%s" python', mamba_exe, env_name);
