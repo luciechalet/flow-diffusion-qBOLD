@@ -125,9 +125,9 @@ def run_scenario(d, scenario, Crho_k, sigma_R2p=None, seed=1):
 
 def error_summary(r, param, y, y_range, x="MCTT_recovered", x_range=(0.5, 4), bins=40):
     """Error of param ("OEF" or "CBVdHb", in %) for one solved scenario: overall summary, and RMSE binned on (y, x) for plot_utils.error_figure.
-    Evaluated only on samples an in vivo inversion keeps (wrapper_flow_diffusion_qBOLD.m): measured CBF in (10, 100] mL/100g/min and R2' > 0,
+    Evaluated only on samples with measured CBF > 10 mL/100g/min and R2' > 0,
     and solved (recovered value not NaN). Returns (panel dict: grid, x_edges, y_edges; summary dict)."""
-    kept = (r["CBF_measured"] > 10) & (r["CBF_measured"] <= 100) & (r["R2p_measured"] > 0)
+    kept = (r["CBF_measured"] > 10) & (r["R2p_measured"] > 0)
     solved = kept & r[f"{param}_recovered"].notna()
     s = r[solved]
     err = (s[f"{param}_recovered"] - s[param]) * 100  # %: percentage points of OEF, mL/100 mL of CBVdHb
