@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import truncnorm
 import flow_diff_qBOLD_model as fm
+import os
 
 KPA_TO_MMHG = 7.50062  # 1 kPa = 7.50062 mmHg
 
@@ -55,3 +56,17 @@ def forward(d, Crho_k):
     print(f"forward (Cρ/k = {Crho_k:.3f}): R2' quantiles 2.5/50/97.5 % = {d['R2p'].quantile(q).round(2).tolist()} s-1; "
           f"CBF = {d['CBF'].quantile(q).round(1).tolist()} mL/100g/min; min CBF = {d['CBF'].min():.2g}")
     return d
+
+
+def calibrate_Crho_k(data_dir, cbold="cBOLD_rsCBF_submitted", roi="cortical GM", PmO2=0):
+    """Per-subject Cρ/k from the shared tables (= revisions notebook 09, cell 4): qBOLD R2' and CBF, cBOLD OEF0, measured Hb, PaO2, PaCO2.
+    The calibrated value is the median over subjects: 2.097 for the submitted cBOLD run, cortical GM, PmO2 = 0."""
+    m = pd.read_csv(os.path.join(data_dir, "roi_medians.csv")).query("ROI == @roi").pivot(index="subject", columns=["method", "map"], values="median")
+    p = pd.read_csv(os.path.join(data_dir, "subject_physiology.csv")).set_index("subject").loc[m.index]
+    P50 = fm.calc_P50(p["PaCO2"])
+    CaO2 = fm.calc_CaO2(p["PaO2"], P50, p["Hb"])
+    Hct = 3 * p["Hb"] * 1e-2 * 0.85
+    oef = m[(cbold, "OEF0")] / 100
+    cbv = fm.calc_CBVdHb(m[("qBOLD", "CBF")], oef, CaO2, P50, PmO2)
+    chi = fm.calc_chi_blood(fm.calc_SO2(oef, p["Hb"], CaO2), Hct)
+    return fm.calc_Crho_k(m[("qBOLD", "R2'")], cbv, chi).rename("Crho_k")
