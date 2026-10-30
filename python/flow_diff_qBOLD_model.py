@@ -53,7 +53,7 @@ def calc_MCTT(CBF,CBVdHb,rho=2): # mean capillary transit time (MCTT) in seconds
 def calc_SO2(OEF, Hb, CaO2, phi=1.32):
     return (1 - OEF) * (CaO2 / (phi * Hb))
 
-def calc_Crho_k(R2p, CBVdHb, chi_blood):
+def calc_Crho_k(R2p, CBVdHb, chi_blood, rho=2, k=3):
     return R2p / (CBVdHb * chi_blood * Dr_cylinders * (k/rho))
 
 def calc_CBF(CBVdHb,OEF,CaO2,P50,PmO2,O2conv=44.66,rho=2,k=3,h=2.8): # cerebral blood flow (CBF) in mL/100g/min
@@ -63,14 +63,14 @@ def calc_CBF(CBVdHb,OEF,CaO2,P50,PmO2,O2conv=44.66,rho=2,k=3,h=2.8): # cerebral 
 def calc_R2p(CBVdHb,chi_blood,C_factor,Dr_cylinders): # transverse relaxation rate R2' in s⁻¹
     return Dr_cylinders * CBVdHb * chi_blood * C_factor
 
-def _solve_one(R2p_measured, CBF, CaO2, P50, Hb, Hct, C_factor, PmO2=0, SO2_init=np.random.uniform(0.5, 0.9)):  # Default initial guess for SO2 is a random value between 0.5 and 0.9
+def _solve_one(R2p_measured, CBF, CaO2, P50, Hb, Hct, C_factor, PmO2=0, SO2_init=np.random.uniform(0.5, 0.9), rho=2, k=3, h=2.8):  # Default initial guess for SO2 is a random value between 0.5 and 0.9
     if R2p_measured.size > 1 and np.isscalar(C_factor):  # If R2p_measured is an array and C_factor is a scalar, broadcast C_factor to match the shape of R2p_measured
         C_factor = np.full_like(R2p_measured, C_factor)  # Ensure C_factor has the same shape as R2p_measured
 
     # Solving the flow-diffusion qBOLD model consists in finding the SO2 value for which modeled R2' (calc_R2p) is equal to the measured R2' value.
     def solve_me(SO2):
         OEF = calc_OEF(SO2, Hb, CaO2)
-        CBVdHb = calc_CBVdHb(CBF, OEF, CaO2, P50, PmO2)
+        CBVdHb = calc_CBVdHb(CBF, OEF, CaO2, P50, PmO2, rho=rho, k=k, h=h)
         chi_blood = calc_chi_blood(SO2, Hct)
         return calc_R2p(CBVdHb, chi_blood, C_factor, Dr_cylinders) - R2p_measured
 
@@ -83,7 +83,8 @@ def _solve_one(R2p_measured, CBF, CaO2, P50, Hb, Hct, C_factor, PmO2=0, SO2_init
 
 def flow_diffusion_qBOLD_solver_vec(R2p_measured, CBF, CaO2, P50, Hb, Hct,
                                      C_factor, PmO2=0.0, iters=60,
-                                     fallback=True, SO2_init=None, rng=None):
+                                     fallback=True, SO2_init=None, rng=None,
+                                     rho=2, k=3, h=2.8):
     """Returns (SO2, fval) as float arrays, same length as the broadcast inputs."""
     args = [np.asarray(v, dtype=float) for v in
             (R2p_measured, CBF, CaO2, P50, Hb, Hct, C_factor, PmO2)]
@@ -93,7 +94,7 @@ def flow_diffusion_qBOLD_solver_vec(R2p_measured, CBF, CaO2, P50, Hb, Hct,
 
     def modelled_R2p(SO2):
         OEF = calc_OEF(SO2, Hb, CaO2)
-        CBVdHb = calc_CBVdHb(CBF, OEF, CaO2, P50, PmO2)
+        CBVdHb = calc_CBVdHb(CBF, OEF, CaO2, P50, PmO2, rho=rho, k=k, h=h)
         chi_blood = calc_chi_blood(SO2, Hct)
         return calc_R2p(CBVdHb, chi_blood, C_factor, Dr_cylinders)
     # Bracket in SO2: OEF must stay in (0, OEF_cap), where OEF_cap is the OEF at which
@@ -120,7 +121,7 @@ def flow_diffusion_qBOLD_solver_vec(R2p_measured, CBF, CaO2, P50, Hb, Hct,
             for i in np.flatnonzero(~solvable):
                 SO2[i], fval[i] = _solve_one(
                     R2p_measured[i], CBF[i], CaO2[i], P50[i], Hb[i], Hct[i],
-                    C_factor[i], PmO2[i], SO2_init)
+                    C_factor[i], PmO2[i], SO2_init, rho=rho, k=k, h=h)
     else:
         SO2 = np.where(solvable, SO2, np.nan)
         fval = np.where(solvable, fval, np.nan)
