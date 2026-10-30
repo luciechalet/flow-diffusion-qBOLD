@@ -169,7 +169,7 @@ kdelevels=[.05, .1, .15, .2, .25, .4, .5, .99, 1]
 PmO2_values_heatmap = [0, 5, 10, 15, 20, 25]
 CaO2_values_heatmap = [14, 16, 18, 20]
 Hb_values_heatmap = [10, 12, 14, 16]
-R2p_values_heatmap = [0.4, 5.0, 6.0, 7.0, 8.0]
+R2p_values_heatmap = [4, 5, 6, 7, 8]
 MTTcap_values_heatmap = [1.0, 2.0, 3.0, 4.0]
 
 def error_heatmap(ax, grid, x_edges, y_edges, x_ticks, y_ticks, vmax, cmap=None):
