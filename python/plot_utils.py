@@ -170,17 +170,20 @@ CaO2_values_heatmap = [14, 16, 18, 20]
 Hb_values_heatmap = [10, 12, 14, 16]
 R2p_values_heatmap = [0.4, 5.0, 6.0, 7.0, 8.0]
 MTTcap_values_heatmap = [1.0, 2.0, 3.0, 4.0]
-def nearest_tick_labels(centers, chosen_values, fmt='{:.1f}'):
-    """Place a label at whichever index in `centers` is closest to each
-    value in chosen_values; all other positions get an empty label."""
-    centers = np.asarray(centers)
-    labels = [''] * len(centers)
-    used = {}
-    for v in chosen_values:
-        idx = int(np.argmin(np.abs(centers - v)))
-        if idx in used:
-            print(f"Warning: {v} and {used[idx]} both map to index {idx} "
-                  f"(center={centers[idx]:.3f}); only the last one will show.")
-        used[idx] = v
-        labels[idx] = fmt.format(v)   # or fmt.format(centers[idx]) to show the actual bin value instead
-    return labels
+
+def error_heatmap(ax, grid, x_edges, y_edges, x_ticks, y_ticks, vmax, label, cmap=None):
+    """Binned error map on numeric axes (replaces sns.heatmap + nearest_tick_labels, which snapped ticks to bin centres).
+    Each bin is drawn between its true edges, so ticks sit at their exact values and equal steps look equal.
+    grid: rows = y bins, columns = x bins, i.e. the `statistic` of binned_statistic_2d(y, x, ...). Empty bins (NaN) show the black background."""
+    mesh = ax.pcolormesh(x_edges, y_edges, np.ma.masked_invalid(grid), cmap=cmap or parula_map, vmin=0, vmax=vmax, shading="flat")
+    ax.figure.colorbar(mesh, ax=ax, label=label, shrink=0.75, aspect=10, ticks=[0, vmax])
+    ax.set_xticks(x_ticks)
+    ax.set_yticks(y_ticks)
+    ax.set_xlim(x_edges[0], x_edges[-1])
+    ax.set_ylim(y_edges[0], y_edges[-1])
+    ax.set_box_aspect(1)  # square panel, as square=True did in sns.heatmap
+    ax.grid(False)
+    ax.set_facecolor("black")
+    ax.tick_params(length=0)
+    ax.invert_yaxis() # y increases downwards, as in the article and in the cBOLD paper
+    return mesh
