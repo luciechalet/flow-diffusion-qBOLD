@@ -19,7 +19,7 @@ PRIORS = {
     "CBVdHb": (0.02, 0.05 * 0.15, 0.005, 0.05),    # fraction, Alzaidi et al 2024 doi.org/10.1002/mrm.30165; SD = 15 % of max
 }
 HB_MALE, HB_FEMALE = 13.49, 11.97  # g/dL, Braat et al 2024: fixed-Hb scenario
-
+CRHO_K = 2.01  # Cρ/k used in vivo (wrapper default) and in all notebooks; calibrate_Crho_k gives the median 2.013 (baseline-CBF cBOLD, GM PVE > 0.5)
 
 def _draw(n, rng):
     """n independent draws of every PRIORS variable, plus the derived Hct, P50 and CaO2 (old cells 8-9)."""
