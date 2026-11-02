@@ -24,7 +24,7 @@ arguments
     Hb (1,1) double = 15
     PaO2 (1,1) double = 120
     PaCO2 (1,1) double = 37.6
-    modelOpts.CrhoK (1,1) double {mustBePositive} = 2.1
+    modelOpts.CrhoK (1,1) double {mustBePositive} = 2.01
 end
 disp('Parsing arguments for the flow diffusion qBOLD wrapper function.')
 disp('Filepaths:')
