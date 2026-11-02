@@ -59,10 +59,10 @@ def forward(d, Crho_k):
     return d
 
 
-def calibrate_Crho_k(data_dir, cbold="cBOLD_rsCBF", roi="cortical GM", PmO2=0):
+def calibrate_Crho_k(data_dir, cbold="cBOLD_baselineCBF", roi="cortical GM", PmO2=0):
     """Per-subject Cρ/k from the shared tables (= revisions notebook 09, cell 4): qBOLD R2' and CBF, cBOLD OEF0, measured Hb, PaO2, PaCO2.
-    The calibrated value is the median over subjects: 2.106 for cBOLD_rsCBF, cortical GM, PmO2 = 0."""
-    m = pd.read_csv(os.path.join(data_dir, "roi_medians.csv")).query("ROI == @roi").pivot(index="subject", columns=["method", "map"], values="median")
+    The calibrated value is the median over subjects: 2.013 for cBOLD_baselineCBF, qBOLD R2' and CBF at GM PVE > 0.5, cortical GM, PmO2 = 0."""
+    m = pd.read_csv(os.path.join(data_dir, "roi_medians_calibration.csv")).query("ROI == @roi").pivot(index="subject", columns=["method", "map"], values="median")
     p = pd.read_csv(os.path.join(data_dir, "subject_physiology.csv")).set_index("subject").loc[m.index]
     P50 = fm.calc_P50(p["PaCO2"])
     CaO2 = fm.calc_CaO2(p["PaO2"], P50, p["Hb"])

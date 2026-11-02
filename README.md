@@ -37,13 +37,12 @@ The notebooks run from `notebooks/` (they import `../python`, read `../data` and
 
 | File | Columns | Content |
 |---|---|---|
-| `roi_medians.csv` | `subject, method, ROI, map, median` | Median over the voxels of each ROI: `cortical GM` and 5 lobes (`Frontal`, `Temporal`, `Insula`, `Parietal`, `Occipital`) |
+| `roi_medians_calibration.csv` | `subject, method, ROI, map, median` | Median over the voxels of each ROI: `cortical GM` and 5 lobes (`Frontal`, `Temporal`, `Insula`, `Parietal`, `Occipital`) |
 | `subject_physiology.csv` | `subject, sex, Hb, PaO2, PaCO2` | Hb (g/dL), arterial PaO2 and PaCO2 (mmHg) |
 | `snr_summary.csv` | `subject, T2s_brain_median, sigma_T2s, T2_brain_median, sigma_T2` | Whole-brain median T2* and T2 and their noise σ (ms), for the R2′ noise simulations |
 
-Methods in `roi_medians.csv`:
-- `qBOLD`: flow-diffusion qBOLD with each subject's Hb, PaO2 and PaCO2 (Cρ/k = 2.1), inside the GM mask (SPM GM PVE > 0.5), 0 < OEF < 100 %. Maps `R2'` (s⁻¹), `CBF` (resting pCASL, mL/100g/min), `OEF` (%), `CBV` (CBVdHb, mL/100g), `CMRO2` (µmol/100g/min), `MTTcap` (s).
-- `qBOLD_fixedPhysio`: the same inversion with population values (PaO2 91.51 mmHg, PaCO2 37.50 mmHg, Hb 13.49 g/dL in men and 11.97 g/dL in women). Maps `OEF`, `CBV`, `CMRO2`, `MTTcap`.
+Methods in `roi_medians_calibration.csv`:
+- `qBOLD`: input maps of the flow-diffusion qBOLD inversion, inside SPM GM PVE > 0.5: `R2'` (s⁻¹) and `CBF` (resting pCASL, mL/100g/min).
 - `cBOLD_rsCBF`: calibrated BOLD (breath-hold, PETCO2 regression) with the CBF from resting-state pCASL as baseline CBF, inside SPM GM PVE > 0.5. Its OEF0 calibrates Cρ/k (`notebooks/calibration.ipynb`).
 - `cBOLD_baselineCBF`: calibrated BOLD with baseline CBF from the 10 first pCASL series prior to breath-hold (independent of the qBOLD CBF), inside SPM GM PVE > 0.5. Reference for the qBOLD vs cBOLD agreement.
 - cBOLD maps: `OEF0` (%), `CBF0` (mL/100g/min), `CBV0` (mL/100g), `CMRO20` (µmol/100g/min), `MCTT0` (s).
