@@ -92,7 +92,7 @@ def run_scenario(d, scenario, Crho_k, sigma_R2p=None, seed=1):
       no_gas             PaO2, PaCO2 fixed to the prior means (P50 and CaO2 from them; measured Hb)
       Hb_male, Hb_female Hb fixed to HB_MALE or HB_FEMALE (CaO2, Hct and OEF from it)
       R2p_noise          R2' + N(0, σ), σ per sample from N(mean, SD) of the per-subject sigma_R2p (load_sigma_R2p)
-      CBF_noise          CBF + N(0, |σ|), σ per sample from N(CBF/ASL_SNR, CBF/ASL_SNR_SD), as in the article
+      CBF_noise          CBF + N(0, CBF/SNR), SNR per sample log-normal with mean ASL_SNR and SD ASL_SNR_SD
       R2p_CBF_noise      both noises"""
     if scenario not in SCENARIOS:
         raise ValueError(f"unknown scenario {scenario!r}; one of {SCENARIOS}")
@@ -113,8 +113,9 @@ def run_scenario(d, scenario, Crho_k, sigma_R2p=None, seed=1):
         sigma = rng.normal(sigma_R2p.mean(), sigma_R2p.std(), len(d))
         R2p = R2p + rng.normal(0, sigma)
     if scenario in ("CBF_noise", "R2p_CBF_noise"):
-        sigma = rng.normal(CBF / ASL_SNR, CBF / ASL_SNR_SD)
-        CBF = CBF + rng.normal(0, np.abs(sigma))
+        s_ln = np.sqrt(np.log(1 + (ASL_SNR_SD / ASL_SNR)**2))  # log-normal SNR with mean ASL_SNR and SD ASL_SNR_SD
+        snr = rng.lognormal(np.log(ASL_SNR) - s_ln**2 / 2, s_ln, len(d))
+        CBF = CBF + rng.normal(0, CBF / snr)
     d["R2p_measured"], d["CBF_measured"] = R2p, CBF
     with np.errstate(divide="ignore", invalid="ignore"):  # expected at the solver's bracket edge (OEF = OEF_cap: CBVdHb -> inf) and for OEF > 1 (NaN, counted as unsolved)
         SO2, d["fval"] = fm.flow_diffusion_qBOLD_solver_vec(R2p, CBF, CaO2, P50, Hb, Hct, Crho_k * fm.k / fm.rho, PmO2=PmO2)
