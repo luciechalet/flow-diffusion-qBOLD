@@ -41,7 +41,9 @@ disp(strcat('C*rho/k: ', num2str(modelOpts.CrhoK)))
 
 orig_dir = pwd;
 script_dir = fileparts(mfilename('fullpath'));
-json_edit = fullfile(script_dir, '..', 'python_functions', 'json_edit.py');
+support_dir = fullfile(script_dir, '..', 'support_functions'); % python_cmd.m and the Python sidecar scripts
+addpath(support_dir); % python_cmd() is called for every sidecar and is no longer next to the wrapper
+json_edit = fullfile(support_dir, 'json_edit.py');
 
 %% Initialize
 if exist(OutputDir, 'dir') ~= 7
