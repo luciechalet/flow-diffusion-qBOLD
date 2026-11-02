@@ -227,3 +227,23 @@ def ba_plot(ax, d, res, x="cBOLD", y="mqBOLD-flowD", label="", unit="", decimals
     for k in ["bias", "loa_low", "loa_high"]:
         if k == "bias" or abs(res[k] - res["bias"]) >= 0.05 * (y1 - y0):
             ax.text(1.01, res[k], f"{res[k]:.{decimals}f}", transform=ax.get_yaxis_transform(), va="center", fontsize=8, color="0.2")
+
+
+SAMPLE_HISTOGRAMS = [("OEF", 100, r'$OEF$ (%)', '#00158d'), ("CBVdHb", 100, r'$CBV_{dHb}$ (%)', '#00158d'),
+                     ("P50", 1, r'$P_{50}$ (mmHg)', '#0024ed'), ("CaO2", 1, r'$CaO_2$ (mL O$_2$/dL)', '#0024ed'),
+                     ("Hb", 1, r'Hb (g/dL)', '#0024ed'), ("PmO2", 1, r'$PmO_2$ (mmHg)', '#006dc8')]  # column, display factor, title, colour
+
+
+def sample_histograms(sim):
+    """Distributions of the simulated physiology, 2 x 3 histograms with KDE (old simulations notebook, cell 10)."""
+    fig, axes = plt.subplots(2, 3, figsize=(8, 6), gridspec_kw={"hspace": 0.4, "wspace": 0.2})
+    for i, (ax, (col, factor, title, color)) in enumerate(zip(axes.flat, SAMPLE_HISTOGRAMS)):
+        sns.histplot(sim[col] * factor, kde=True, bins=30, ax=ax, color=color, stat='frequency', line_kws={'linewidth': 2})
+        ax.set_title(title)
+        ax.set_xlabel('')
+        if i % 3:  # y label "Frequency" on the first column only, as in the article
+            ax.set_ylabel('')
+        ax.tick_params(axis='y', which='both', labelleft=False, length=0)
+        ax.grid(False)
+    sns.despine(fig)
+    return fig
