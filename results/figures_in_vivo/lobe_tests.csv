@@ -1,0 +1,49 @@
+map,test,param1,stat,p,n_subjects,n_obs,param2,correction,corrected_p
+CBF,Shapiro-Wilk,Frontal,0.9256371806553665,0.33615074368298725,12,60,,,
+CBF,Shapiro-Wilk,Temporal,0.9546385838660866,0.7054405725690058,12,60,,,
+CBF,Shapiro-Wilk,Insula,0.8956603041378653,0.13942164307376503,12,60,,,
+CBF,Shapiro-Wilk,Parietal,0.9579191130491091,0.7537631339135213,12,60,,,
+CBF,Shapiro-Wilk,Occipital,0.9507722914326566,0.6483022024053526,12,60,,,
+CBF,Friedman,ROI,32.06666666666666,1.85400735303203e-06,12,60,,,
+CBF,Wilcoxon signed-rank,Frontal,0.0,0.00048828125,12,60,Insula,Holm,0.0048828125
+CBF,Wilcoxon signed-rank,Frontal,1.0,0.0009765625,12,60,Occipital,Holm,0.0068359375
+CBF,Wilcoxon signed-rank,Frontal,17.0,0.09228515625,12,60,Parietal,Holm,0.30859375
+CBF,Wilcoxon signed-rank,Frontal,33.0,0.67724609375,12,60,Temporal,Holm,1.0
+CBF,Wilcoxon signed-rank,Insula,36.0,0.85009765625,12,60,Occipital,Holm,1.0
+CBF,Wilcoxon signed-rank,Insula,2.0,0.00146484375,12,60,Parietal,Holm,0.0087890625
+CBF,Wilcoxon signed-rank,Insula,0.0,0.00048828125,12,60,Temporal,Holm,0.0048828125
+CBF,Wilcoxon signed-rank,Occipital,2.0,0.00146484375,12,60,Parietal,Holm,0.0087890625
+CBF,Wilcoxon signed-rank,Occipital,0.0,0.00048828125,12,60,Temporal,Holm,0.0048828125
+CBF,Wilcoxon signed-rank,Parietal,16.0,0.0771484375,12,60,Temporal,Holm,0.30859375
+CBV,Shapiro-Wilk,Frontal,0.938877795623815,0.4836723534005977,12,60,,,
+CBV,Shapiro-Wilk,Temporal,0.910430583710371,0.21607587907607984,12,60,,,
+CBV,Shapiro-Wilk,Insula,0.9188322715991307,0.2763896732927389,12,60,,,
+CBV,Shapiro-Wilk,Parietal,0.9638963535301392,0.8376587162722294,12,60,,,
+CBV,Shapiro-Wilk,Occipital,0.9629783388707618,0.8253522915031395,12,60,,,
+CBV,Friedman,ROI,21.0,0.0003166691675220923,12,60,,,
+CBV,Wilcoxon signed-rank,Frontal,22.0,0.20361328125,12,60,Insula,Holm,0.814453125
+CBV,Wilcoxon signed-rank,Frontal,1.0,0.0009765625,12,60,Occipital,Holm,0.0087890625
+CBV,Wilcoxon signed-rank,Frontal,22.0,0.20361328125,12,60,Parietal,Holm,0.814453125
+CBV,Wilcoxon signed-rank,Frontal,9.0,0.01611328125,12,60,Temporal,Holm,0.11279296875
+CBV,Wilcoxon signed-rank,Insula,16.0,0.0771484375,12,60,Occipital,Holm,0.3857421875
+CBV,Wilcoxon signed-rank,Insula,27.0,0.38037109375,12,60,Parietal,Holm,0.814453125
+CBV,Wilcoxon signed-rank,Insula,37.0,0.90966796875,12,60,Temporal,Holm,0.90966796875
+CBV,Wilcoxon signed-rank,Occipital,0.0,0.00048828125,12,60,Parietal,Holm,0.0048828125
+CBV,Wilcoxon signed-rank,Occipital,1.0,0.0009765625,12,60,Temporal,Holm,0.0087890625
+CBV,Wilcoxon signed-rank,Parietal,12.0,0.0341796875,12,60,Temporal,Holm,0.205078125
+R2',Shapiro-Wilk,Frontal,0.9540186333643114,0.6962567021710613,12,60,,,
+R2',Shapiro-Wilk,Temporal,0.9442890618081758,0.555543393513571,12,60,,,
+R2',Shapiro-Wilk,Insula,0.875948874908144,0.07779161417325338,12,60,,,
+R2',Shapiro-Wilk,Parietal,0.9128153142272734,0.23179884306250875,12,60,,,
+R2',Shapiro-Wilk,Occipital,0.9283378495654389,0.3628271983626611,12,60,,,
+R2',Friedman,ROI,20.53333333333333,0.00039177684515066374,12,60,,,
+R2',Wilcoxon signed-rank,Frontal,27.0,0.38037109375,12,60,Insula,Holm,1.0
+R2',Wilcoxon signed-rank,Frontal,13.0,0.04248046875,12,60,Occipital,Holm,0.2548828125
+R2',Wilcoxon signed-rank,Frontal,35.0,0.791015625,12,60,Parietal,Holm,1.0
+R2',Wilcoxon signed-rank,Frontal,8.0,0.01220703125,12,60,Temporal,Holm,0.09765625
+R2',Wilcoxon signed-rank,Insula,12.0,0.0341796875,12,60,Occipital,Holm,0.2392578125
+R2',Wilcoxon signed-rank,Insula,32.0,0.6220703125,12,60,Parietal,Holm,1.0
+R2',Wilcoxon signed-rank,Insula,15.0,0.06396484375,12,60,Temporal,Holm,0.31982421875
+R2',Wilcoxon signed-rank,Occipital,2.0,0.00146484375,12,60,Parietal,Holm,0.01318359375
+R2',Wilcoxon signed-rank,Occipital,30.0,0.5185546875,12,60,Temporal,Holm,1.0
+R2',Wilcoxon signed-rank,Parietal,0.0,0.00048828125,12,60,Temporal,Holm,0.0048828125

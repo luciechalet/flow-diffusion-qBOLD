@@ -1,0 +1,3 @@
+map,test,param1,stat,p,ci_low,ci_high,n_subjects
+CBF-CBV,Pearson correlation,cortical GM,0.1457745606062894,0.6512299442773852,-0.47,0.66,12
+R2'-CBV,Pearson correlation,cortical GM,0.6388948591806101,0.025324369299472092,0.1,0.89,12

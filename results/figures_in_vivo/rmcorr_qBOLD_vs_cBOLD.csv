@@ -1,0 +1,6 @@
+map,test,param1,param2,stat,dof,p,ci_low,ci_high,n_subjects,n_obs
+OEF,Repeated-measures correlation,cBOLD-lobes,qBOLD-lobes,0.5307652632441026,47,8.737740501775376e-05,0.29,0.71,12,60
+CMRO2,Repeated-measures correlation,cBOLD-lobes,qBOLD-lobes,0.358104221215522,47,0.01152319891107408,0.09,0.58,12,60
+CBV,Repeated-measures correlation,cBOLD-lobes,qBOLD-lobes,0.26826002201492866,47,0.062368809764201644,-0.01,0.51,12,60
+CBF,Repeated-measures correlation,cBOLD-lobes,qBOLD-lobes,0.7134263331197954,47,8.768820311445974e-09,0.54,0.83,12,60
+MTTcap,Repeated-measures correlation,cBOLD-lobes,qBOLD-lobes,0.5102308141170593,47,0.00018019798039939244,0.27,0.69,12,60
