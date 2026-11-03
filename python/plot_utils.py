@@ -197,19 +197,20 @@ def error_heatmap(ax, grid, x_edges, y_edges, x_ticks, y_ticks, vmax, cmap=None)
 
 
 def error_figure(panels, vmax, cbar_label, cmap=None, x_ticks=MTTcap_values_heatmap, x_label=r"$MTT_{cap}$ (s)"):
-    """Article error-map figure: up to 6 panels (A-F, 2 rows x 3) of binned RMSE vs MTTcap, one shared colour bar at the bottom.
+    """Article error-map figure at print size (1.5 column, 5.5 in = 140 mm): up to 6 panels (A-F, 2 rows x 3) of binned RMSE vs MTTcap, one shared colour bar at the bottom.
     panels: list of dicts with keys grid, x_edges, y_edges, y_ticks, y_label, one per scenario in panel order."""
-    fig, axes = plt.subplots(2, 3, figsize=(8.5, 6.3), layout="constrained")
-    fig.get_layout_engine().set(w_pad=0.04, h_pad=0.04, wspace=0.04, hspace=0.04)
-    for i, (ax, p) in enumerate(zip(axes.flat, panels)):
-        mesh = error_heatmap(ax, p["grid"], p["x_edges"], p["y_edges"], x_ticks, p["y_ticks"], vmax, cmap)
-        ax.set_ylabel(p["y_label"])
-        ax.set_xlabel(x_label if i >= 3 else "")
-        ax.tick_params(labelbottom=i >= 3)  # x tick labels on the bottom row only, as in the article
-        ax.text(0, 1.02, "ABCDEF"[i], transform=ax.transAxes, fontsize=16, fontweight="bold", ha="left", va="bottom")
-    for ax in axes.flat[len(panels):]:
-        ax.set_visible(False)
-    fig.colorbar(mesh, ax=axes, orientation="horizontal", shrink=0.4, aspect=30, pad=0.02, ticks=[0, vmax], label=cbar_label)
+    with plt.rc_context(PRINT_RC):
+        fig, axes = plt.subplots(2, 3, figsize=(5.5, 4.0), layout="constrained")
+        fig.get_layout_engine().set(w_pad=0.02, h_pad=0.02, wspace=0.02, hspace=0.02)
+        for i, (ax, p) in enumerate(zip(axes.flat, panels)):
+            mesh = error_heatmap(ax, p["grid"], p["x_edges"], p["y_edges"], x_ticks, p["y_ticks"], vmax, cmap)
+            ax.set_ylabel(p["y_label"])
+            ax.set_xlabel(x_label if i >= 3 else "")
+            ax.tick_params(labelbottom=i >= 3)  # x tick labels on the bottom row only, as in the article
+            panel_letter(ax, "ABCDEF"[i])
+        for ax in axes.flat[len(panels):]:
+            ax.set_visible(False)
+        fig.colorbar(mesh, ax=axes, orientation="horizontal", shrink=0.4, aspect=30, pad=0.02, ticks=[0, vmax], label=cbar_label)
     return fig
 
 
