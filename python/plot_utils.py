@@ -302,3 +302,42 @@ def triplot(long_df, m, res, p_lobes=None, lims=None, step=None):
     ax.text(0.05, 0.95, r_label(res.loc["cortical GM"]), transform=ax.transAxes, fontsize=9, va="top")
     ax.set_xlabel(f"Flow-diff. cBOLD {name}\n[{unit}]")
     ax.set_ylabel(f"Flow-diff. qBOLD {name}")
+
+    # panel 2: lobes, split violins (qBOLD outline left, cBOLD filled right) + boxes
+    ax1 = fig.add_subplot(gs[1])
+    sns.violinplot(data=lobes_long, x="ROI", y="median", hue="method", hue_order=["qBOLD", "cBOLD"], order=LOBES, ax=ax1, split=True,
+                   density_norm="width", width=1, legend=False, gap=.4, inner=None, fill=False, cut=0)
+    for i, violin in enumerate(ax1.collections):
+        violin.set_edgecolor(LOBE_COLORS[i // 2])
+        if i % 2:
+            violin.set_facecolor(LOBE_COLORS[i // 2]); violin.set_alpha(.5)
+    sns.boxplot(data=lobes_long, x="ROI", y="median", hue="method", hue_order=["qBOLD", "cBOLD"], order=LOBES, ax=ax1, saturation=1, showfliers=False,
+                dodge=True, width=0.4, boxprops={"zorder": 3, "facecolor": "none"}, linewidth=1.5, gap=.2, legend=False)
+    if p_lobes is not None:
+        pairs = [((roi, "qBOLD"), (roi, "cBOLD")) for roi in LOBES]
+        annot = Annotator(ax1, pairs, data=lobes_long, x="ROI", y="median", hue="method", order=LOBES, hue_order=["qBOLD", "cBOLD"], plot="violinplot")
+        annot.configure(text_format="star", hide_non_significant=True, line_height=0, loc="outside", verbose=0)
+        annot.set_pvalues_and_annotate([p_lobes[roi] for roi in LOBES])
+    ax1.set_xlabel(""); ax1.set_xticks([])
+    ax1.set_ylabel(f"{name} [{unit}]")
+
+    # panel 3: one regression line per lobe
+    ax2 = fig.add_subplot(gs[2])
+    for roi, color in zip(LOBES, LOBE_COLORS):
+        sns.regplot(data=lobes_df[lobes_df["ROI"] == roi], x="cBOLD", y="mqBOLD-flowD", scatter=False, ax=ax2, color=color)
+    ax2.set_xlabel(f"Flow-diff. cBOLD {name}\n[{unit}]")
+    ax2.set_ylabel(f"Flow-diff. qBOLD {name}")
+
+    if lims is not None:
+        ticks = np.arange(lims[0], lims[1] + step / 2, step) if step else None
+        for a in (ax, ax2):
+            a.set_xlim(lims); a.set_ylim(lims)
+            a.plot(lims, lims, color=".3", linestyle="--")
+            if ticks is not None: a.set_xticks(ticks); a.set_yticks(ticks)
+        ax1.set_ylim(lims)
+        if ticks is not None: ax1.set_yticks(ticks)
+
+    aov = pg.rm_anova(data=lobes_long, dv="median", within=["method", "ROI"], subject="subject").set_index("Source").loc["method * ROI"]
+    stats = pd.DataFrame([{"map": m, "test": "Repeated-measures ANOVA", "param1": "method", "param2": "ROI", "stat": aov["F"], "effect_size_ng2": aov["ng2"],
+                           "p": aov["p-GG-corr"], "correction": "Greenhouse-Geisser", "n_subjects": lobes_df["subject"].nunique(), "n_obs": len(lobes_long)}])
+    return fig, stats
