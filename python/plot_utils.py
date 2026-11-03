@@ -304,23 +304,23 @@ def triplot(long_df, m, res, p_lobes=None, lims=None, step=None):
     ax.set_xlabel(f"Flow-diff. cBOLD {name}\n[{unit}]")
     ax.set_ylabel(f"Flow-diff. qBOLD {name}")
 
-    # panel 2: lobes; qBOLD box (outline) left and cBOLD box (filled) right of each lobe position, at the ±0.2 positions statannotations assumes for the hue pair;
+    # panel 2: lobes; qBOLD box (outline) left and cBOLD box (filled) right of each lobe position, at ±0.3 (statannotations width=1.2 puts the hue pair there);
     # each subject's qBOLD and cBOLD values as points between the two boxes, joined by a thin grey line (the pairing the Wilcoxon test uses)
     ax1 = fig.add_subplot(gs[1])
     for i, (roi, color) in enumerate(zip(LOBES, LOBE_COLORS)):
         d = lobes_df[lobes_df["ROI"] == roi]
-        for col, dx, face, med_color in [("mqBOLD-flowD", -0.2, "none", color), ("cBOLD", 0.2, to_rgba(color, 0.5), "white")]:
+        for col, dx, face, med_color in [("mqBOLD-flowD", -0.3, "none", color), ("cBOLD", 0.3, to_rgba(color, 0.5), "white")]:
             line = dict(color=color, lw=1.5)
             ax1.boxplot(d[col], positions=[i + dx], widths=0.15, showfliers=False, patch_artist=True, manage_ticks=False,
                         boxprops=dict(facecolor=face, edgecolor=color, lw=1.5), medianprops=dict(color=med_color, lw=1.5), whiskerprops=line, capprops=line)
         for q, c in zip(d["mqBOLD-flowD"], d["cBOLD"]):
-            ax1.plot([i - 0.06, i + 0.06], [q, c], color="0.6", lw=0.6, alpha=0.6, zorder=1)
-        ax1.scatter(np.full(len(d), i - 0.06), d["mqBOLD-flowD"], s=12, facecolor="white", edgecolor=color, linewidth=0.8, zorder=3)
-        ax1.scatter(np.full(len(d), i + 0.06), d["cBOLD"], s=12, color=color, edgecolor="white", linewidth=0.5, zorder=3)
+            ax1.plot([i - 0.12, i + 0.12], [q, c], color="0.6", lw=0.6, alpha=0.6, zorder=1)
+        ax1.scatter(np.full(len(d), i - 0.12), d["mqBOLD-flowD"], s=12, facecolor="white", edgecolor=color, linewidth=0.8, zorder=3)
+        ax1.scatter(np.full(len(d), i + 0.12), d["cBOLD"], s=12, color=color, edgecolor="white", linewidth=0.5, zorder=3)
     ax1.set_xlim(-0.5, len(LOBES) - 0.5)
     if p_lobes is not None:
         pairs = [((roi, "qBOLD"), (roi, "cBOLD")) for roi in LOBES]
-        annot = Annotator(ax1, pairs, data=lobes_long, x="ROI", y="median", hue="method", order=LOBES, hue_order=["qBOLD", "cBOLD"], plot="boxplot")
+        annot = Annotator(ax1, pairs, data=lobes_long, x="ROI", y="median", hue="method", order=LOBES, hue_order=["qBOLD", "cBOLD"], plot="boxplot", width=1.2)
         annot.configure(text_format="star", hide_non_significant=True, line_height=0, loc="outside", verbose=0)
         annot.set_pvalues_and_annotate([p_lobes[roi] for roi in LOBES])
     ax1.set_xlabel(""); ax1.set_xticks([])
