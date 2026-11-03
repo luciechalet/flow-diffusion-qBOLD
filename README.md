@@ -10,14 +10,14 @@ Code for Chalet et al., *Flow-diffusion qBOLD MRI: a physiology-informed framewo
 | `python/sim_utils.py`, `plot_utils.py`, `stats_utils.py` | Sampling and inversion scenarios; figure helpers; agreement statistics | Notebooks |
 | `notebooks/calibration.ipynb` | Cρ/k calibration and leave-one-subject-out check | Cρ/k, calibration figure |
 | `notebooks/simulations_OEF.ipynb`, `simulations_CBVdHb.ipynb` | Verification of the inversion and error maps | Simulation figures |
+| `notebooks/figures_in_vivo.ipynb` | qBOLD vs cBOLD agreement, regional tests, CBF independence, fixed vs measured physiology | In vivo figures (main and supplementary) |
+| `notebooks/identifiability.ipynb` | Monotonicity and conditioning of the R2′ → OEF inversion | Identifiability figure |
+| `notebooks/input_bias.ipynb` | OEF and CBVdHb bias from an additive R2′ offset and from arterial transit time | Input-bias figure |
+| `notebooks/monte_carlo_sensitivity.ipynb`, `python/monte_carlo.py` | Global (Sobol) sensitivity to the model constants and measured inputs | Sensitivity figures |
+| `notebooks/solver_check.ipynb`, `matlab/tests/solver_check.m` | Python solver vs MATLAB wrapper on the same ROI inputs | Implementation check |
 | `matlab/wrappers/wrapper_flow_diffusion_qBOLD.m` | Voxelwise inversion | In vivo OEF, CBVdHb, MTTcap, CMRO2 maps |
 | `data/` | Per-subject summary tables (see Data) | Calibration, figures |
 | `results/` | Notebook outputs (CSV, PNG) | |
-
-The notebook for the in vivo figures is to be added.
-
-
-Notebooks for the simulations, the calibration and the main figures: to be added.
 
 ## MATLAB inversion
 
@@ -28,7 +28,7 @@ Requirements: MATLAB with the Optimization Toolbox (`fsolve`) and the Image Proc
 
 ## Python
 
-The notebooks run from `notebooks/` (they import `../python`, read `../data` and write `../results`). Requirements: Python ≥ 3.10, numpy, scipy, pandas, matplotlib, seaborn, pingouin.
+The notebooks run from `notebooks/` (they import `../python`, read `../data` and write `../results`). Requirements: Python ≥ 3.10, numpy, scipy, pandas, matplotlib, seaborn, pingouin, statannotations and SALib. Tested with Python 3.10.18, numpy 2.2.6, scipy 1.15.2, pandas 2.3.0, matplotlib 3.10.3, seaborn 0.13.2, pingouin 0.5.5, statannotations 0.7.1, SALib 1.5.2.
 
 
 ## Data
@@ -37,14 +37,16 @@ The notebooks run from `notebooks/` (they import `../python`, read `../data` and
 
 | File | Columns | Content |
 |---|---|---|
-| `roi_medians_calibration.csv` | `subject, method, ROI, map, median` | Median over the voxels of each ROI: `cortical GM` and 5 lobes (`Frontal`, `Temporal`, `Insula`, `Parietal`, `Occipital`) |
+| `roi_medians.csv` | `subject, method, ROI, map, median` | Median over the voxels of each ROI, `cortical GM` and 5 lobes (`Frontal`, `Temporal`, `Insula`, `Parietal`, `Occipital`): qBOLD inputs and outputs, fixed-physiology qBOLD outputs and cBOLD maps. Used by `notebooks/figures_in_vivo.ipynb` |
+| `roi_medians_calibration.csv` | `subject, method, ROI, map, median` | Same layout; the qBOLD inputs (`R2'`, `CBF`) and the cBOLD maps used for the Cρ/k calibration |
 | `subject_physiology.csv` | `subject, sex, Hb, PaO2, PaCO2` | Hb (g/dL), arterial PaO2 and PaCO2 (mmHg) |
 | `snr_summary.csv` | `subject, T2s_brain_median, sigma_T2s, T2_brain_median, sigma_T2` | Whole-brain median T2* and T2 and their noise σ (ms), for the R2′ noise simulations |
 
-Methods in `roi_medians_calibration.csv`:
-- `qBOLD`: input maps of the flow-diffusion qBOLD inversion, inside SPM GM PVE > 0.5: `R2'` (s⁻¹) and `CBF` (resting pCASL, mL/100g/min).
-- `cBOLD_rsCBF`: calibrated BOLD (breath-hold, PETCO2 regression) with the CBF from resting-state pCASL as baseline CBF, inside SPM GM PVE > 0.5. Its OEF0 calibrates Cρ/k (`notebooks/calibration.ipynb`).
-- `cBOLD_baselineCBF`: calibrated BOLD with baseline CBF from the 10 first pCASL series prior to breath-hold (independent of the qBOLD CBF), inside SPM GM PVE > 0.5. Reference for the qBOLD vs cBOLD agreement.
+Methods in `roi_medians.csv` and `roi_medians_calibration.csv` (every ROI in SPM GM PVE > 0.5):
+- `qBOLD`: flow-diffusion qBOLD inverted voxelwise at Cρ/k = 2.01 with each subject's measured Hb, PaO2 and PaCO2 (`matlab/wrappers/wrapper_flow_diffusion_qBOLD.m`). Inputs `R2'` (s⁻¹) and `CBF` (resting pCASL, mL/100g/min); outputs `OEF` (%), `CMRO2` (µmol/100g/min), `CBV` (CBVdHb, mL/100g) and `MTTcap` (s), restricted to voxels with 0 < OEF < 100 %. `roi_medians_calibration.csv` holds the two inputs only.
+- `qBOLD_fixedPhysio`: the same inversion with population values instead of the measured physiology (Hb 13.49 g/dL in men, 11.97 g/dL in women; PaO2 91.51 mmHg; PaCO2 37.50 mmHg): `OEF`, `CMRO2`, `CBV`, `MTTcap`.
+- `cBOLD_baselineCBF`: calibrated BOLD (breath-hold, PETCO2 regression) with the baseline CBF from the pCASL series before the 1st breath-hold, independent of the qBOLD CBF. OEF0 calibrates Cρ/k (`notebooks/calibration.ipynb`), and is the reference for the qBOLD vs cBOLD agreement (`notebooks/figures_in_vivo.ipynb`).
+- `cBOLD_rsCBF`: the same calibrated BOLD with the resting-state pCASL CBF (the qBOLD CBF input) as baseline CBF.
 - cBOLD maps: `OEF0` (%), `CBF0` (mL/100g/min), `CBV0` (mL/100g), `CMRO20` (µmol/100g/min), `MCTT0` (s).
 
 Other *in vivo* data used in the article may be shared upon reasonable request to the corresponding author.
