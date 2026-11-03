@@ -101,7 +101,7 @@ fixedP.DeltaXi_RBCo_Water = (-4*pi*0.014); % ppm SI - Susceptibility difference 
 fixedP.DeltaXi0 = (4*pi*0.264); % ppm SI - Susceptibility difference between fully oxygenated and fully deoxygenated RBC in SI
 % Tissue compartment contributions:
 fixedP.R2p_t=0;
-fixedP.Crho_k=modelOpts.CrhoK; % s⁻¹ g⁻β dLβ / (µmol/mmHg/ml/min) default 2.1 (data driven); 8.8 Arho/k in AMC paper
+fixedP.Crho_k=modelOpts.CrhoK; % (µmol/mmHg/mL/min)⁻¹, inverse unit of k (C and rho dimensionless); default 2.01 (data driven); 8.8 Arho/k in AMC paper
 fixedP.C=fixedP.Crho_k*fixedP.k/fixedP.rho; % s⁻¹ extract rho and k from the C*rho/k factor for CBV and MTTcap calculations
 
 %% fixed input parameters in model
