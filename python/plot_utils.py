@@ -8,6 +8,7 @@ import pandas as pd
 import pingouin as pg
 from statannotations.Annotator import Annotator
 from stats_utils import LOBES, paired
+from matplotlib.colors import to_rgba
 
 def _quantile_to_level(density, quantile):
      """seaborn's iso-proportion -> iso-density mapping (seaborn/distributions.py)."""
@@ -282,9 +283,9 @@ def set_style_in_vivo():
 
 
 def triplot(long_df, m, res, p_lobes=None, lims=None, step=None):
-    """Three-panel qBOLD-vs-cBOLD figure for one MAP_PAIRS key m (old notebook cells 28, 29, 36-38).
-    1: cortical GM, one point per subject; 2: lobes, split violins qBOLD | cBOLD, stars from p_lobes ({lobe: p}, e.g. Table 2's Holm p);
-    3: one regression line per lobe. res = agreement() rows of map m indexed by ROI (for the r [CI] label).
+    """Two-panel qBOLD-vs-cBOLD figure for one MAP_PAIRS key m (old notebook cells 28, 29, 36-38; per-lobe regression panel dropped).
+    1: cortical GM, one point per subject; 2: lobes, qBOLD (outline) and cBOLD (filled) boxes with each subject's paired values between them,
+    stars from p_lobes ({lobe: p}, e.g. Table 2's Holm p). res = agreement() rows of map m indexed by ROI (for the r [CI] label).
     Returns (fig, stats DataFrame with the method x lobe rm-ANOVA)."""
     map_c, map_q = MAP_PAIRS[m]
     name, unit = plot_parameters[m]["map_name"], plot_parameters[m]["unit"]
@@ -292,8 +293,8 @@ def triplot(long_df, m, res, p_lobes=None, lims=None, step=None):
     lobes_long = lobes_df.melt(id_vars=["subject", "ROI"], value_vars=["mqBOLD-flowD", "cBOLD"], var_name="method", value_name="median")
     lobes_long["method"] = lobes_long["method"].map({"mqBOLD-flowD": "qBOLD", "cBOLD": "cBOLD"})
 
-    fig = plt.figure(figsize=(12, 3))
-    gs = gridspec.GridSpec(1, 3, figure=fig, wspace=0.5, width_ratios=[30, 40, 30])
+    fig = plt.figure(figsize=(8.5, 3))
+    gs = gridspec.GridSpec(1, 2, figure=fig, wspace=0.35, width_ratios=[30, 40])
     r_label = lambda r: f"r = {r['r']:.2f} [{r['r_ci_low']:.2f}, {r['r_ci_high']:.2f}]"
 
     # panel 1: cortical GM
@@ -303,37 +304,33 @@ def triplot(long_df, m, res, p_lobes=None, lims=None, step=None):
     ax.set_xlabel(f"Flow-diff. cBOLD {name}\n[{unit}]")
     ax.set_ylabel(f"Flow-diff. qBOLD {name}")
 
-    # panel 2: lobes, split violins (qBOLD outline left, cBOLD filled right) + boxes
+    # panel 2: lobes; qBOLD box (outline) left and cBOLD box (filled) right of each lobe position, at the ±0.2 positions statannotations assumes for the hue pair;
+    # each subject's qBOLD and cBOLD values as points between the two boxes, joined by a thin grey line (the pairing the Wilcoxon test uses)
     ax1 = fig.add_subplot(gs[1])
-    sns.violinplot(data=lobes_long, x="ROI", y="median", hue="method", hue_order=["qBOLD", "cBOLD"], order=LOBES, ax=ax1, split=True,
-                   density_norm="width", width=1, legend=False, gap=.4, inner=None, fill=False, cut=0)
-    for i, violin in enumerate(ax1.collections):
-        violin.set_edgecolor(LOBE_COLORS[i // 2])
-        if i % 2:
-            violin.set_facecolor(LOBE_COLORS[i // 2]); violin.set_alpha(.5)
-    sns.boxplot(data=lobes_long, x="ROI", y="median", hue="method", hue_order=["qBOLD", "cBOLD"], order=LOBES, ax=ax1, saturation=1, showfliers=False,
-                dodge=True, width=0.4, boxprops={"zorder": 3, "facecolor": "none"}, linewidth=1.5, gap=.2, legend=False)
+    for i, (roi, color) in enumerate(zip(LOBES, LOBE_COLORS)):
+        d = lobes_df[lobes_df["ROI"] == roi]
+        for col, dx, face, med_color in [("mqBOLD-flowD", -0.2, "none", color), ("cBOLD", 0.2, to_rgba(color, 0.5), "white")]:
+            line = dict(color=color, lw=1.5)
+            ax1.boxplot(d[col], positions=[i + dx], widths=0.15, showfliers=False, patch_artist=True, manage_ticks=False,
+                        boxprops=dict(facecolor=face, edgecolor=color, lw=1.5), medianprops=dict(color=med_color, lw=1.5), whiskerprops=line, capprops=line)
+        for q, c in zip(d["mqBOLD-flowD"], d["cBOLD"]):
+            ax1.plot([i - 0.06, i + 0.06], [q, c], color="0.6", lw=0.6, alpha=0.6, zorder=1)
+        ax1.scatter(np.full(len(d), i - 0.06), d["mqBOLD-flowD"], s=12, facecolor="white", edgecolor=color, linewidth=0.8, zorder=3)
+        ax1.scatter(np.full(len(d), i + 0.06), d["cBOLD"], s=12, color=color, edgecolor="white", linewidth=0.5, zorder=3)
+    ax1.set_xlim(-0.5, len(LOBES) - 0.5)
     if p_lobes is not None:
         pairs = [((roi, "qBOLD"), (roi, "cBOLD")) for roi in LOBES]
-        annot = Annotator(ax1, pairs, data=lobes_long, x="ROI", y="median", hue="method", order=LOBES, hue_order=["qBOLD", "cBOLD"], plot="violinplot")
+        annot = Annotator(ax1, pairs, data=lobes_long, x="ROI", y="median", hue="method", order=LOBES, hue_order=["qBOLD", "cBOLD"], plot="boxplot")
         annot.configure(text_format="star", hide_non_significant=True, line_height=0, loc="outside", verbose=0)
         annot.set_pvalues_and_annotate([p_lobes[roi] for roi in LOBES])
     ax1.set_xlabel(""); ax1.set_xticks([])
     ax1.set_ylabel(f"{name} [{unit}]")
 
-    # panel 3: one regression line per lobe
-    ax2 = fig.add_subplot(gs[2])
-    for roi, color in zip(LOBES, LOBE_COLORS):
-        sns.regplot(data=lobes_df[lobes_df["ROI"] == roi], x="cBOLD", y="mqBOLD-flowD", scatter=False, ax=ax2, color=color)
-    ax2.set_xlabel(f"Flow-diff. cBOLD {name}\n[{unit}]")
-    ax2.set_ylabel(f"Flow-diff. qBOLD {name}")
-
     if lims is not None:
         ticks = np.arange(lims[0], lims[1] + step / 2, step) if step else None
-        for a in (ax, ax2):
-            a.set_xlim(lims); a.set_ylim(lims)
-            a.plot(lims, lims, color=".3", linestyle="--")
-            if ticks is not None: a.set_xticks(ticks); a.set_yticks(ticks)
+        ax.set_xlim(lims); ax.set_ylim(lims)
+        ax.plot(lims, lims, color=".3", linestyle="--")
+        if ticks is not None: ax.set_xticks(ticks); ax.set_yticks(ticks)
         ax1.set_ylim(lims)
         if ticks is not None: ax1.set_yticks(ticks)
 
