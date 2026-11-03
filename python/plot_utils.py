@@ -7,8 +7,9 @@ import matplotlib.gridspec as gridspec
 import pandas as pd
 import pingouin as pg
 from statannotations.Annotator import Annotator
-from stats_utils import LOBES, paired
+from stats_utils import LOBES, paired, agreement, lobe_tests
 from matplotlib.colors import to_rgba
+from matplotlib.transforms import ScaledTranslation
 
 def _quantile_to_level(density, quantile):
      """seaborn's iso-proportion -> iso-density mapping (seaborn/distributions.py)."""
@@ -212,17 +213,18 @@ def error_figure(panels, vmax, cbar_label, cmap=None, x_ticks=MTTcap_values_heat
     return fig
 
 
-def ba_plot(ax, d, res, x="cBOLD", y="mqBOLD-flowD", label="", unit="", decimals=1, ylim_pct=None):
-    """Bland-Altman plot of y - x on ax, with bias and limits of agreement from res (an agreement() result)."""
+def ba_plot(ax, d, res, x="cBOLD", y="mqBOLD-flowD", label="", unit="", decimals=1, ylim_pct=None, title_fs=10, value_fs=8, s=25, lw=1.2):
+    """Bland-Altman plot of y - x on ax, with bias and limits of agreement from res (an agreement() result).
+    title_fs, value_fs, s, lw: font sizes of the title and the value labels, point size, line width (defaults = the revisions figures; smaller for print-size figures)."""
     avg, diff = (d[x] + d[y]) / 2, d[y] - d[x]
     ax.axhspan(res["loa_low"], res["loa_high"], color="0.93", zorder=0)
     ax.axhline(0, color="0.6", lw=0.8, zorder=1)
     for k, ls in [("bias", "-"), ("loa_low", "--"), ("loa_high", "--")]:
-        ax.axhline(res[k], color="0.2", lw=1.2, ls=ls, zorder=2)
-    ax.scatter(avg, diff, s=25, color="black", edgecolor="white", linewidth=0.8, zorder=3)
+        ax.axhline(res[k], color="0.2", lw=lw, ls=ls, zorder=2)
+    ax.scatter(avg, diff, s=s, color="black", edgecolor="white", linewidth=0.8 * lw / 1.2, zorder=3)
     ax.set_xlabel(f"Mean of the two measurements [{unit}]")
     ax.set_ylabel(f"Difference [{unit}]")
-    ax.set_title(f"{label}\nICC = {res['icc']:.2f} [{res['icc_ci_low']:.2f}, {res['icc_ci_high']:.2f}]", fontsize=10)
+    ax.set_title(f"{label}\nICC = {res['icc']:.2f} [{res['icc_ci_low']:.2f}, {res['icc_ci_high']:.2f}]", fontsize=title_fs)
     if ylim_pct is not None:  # y-range = ± ylim_pct % of the mean value: same relative zoom for every map, units unchanged
         half = ylim_pct / 100 * avg.mean()
         ax.set_ylim(-half, half)
@@ -232,7 +234,7 @@ def ba_plot(ax, d, res, x="cBOLD", y="mqBOLD-flowD", label="", unit="", decimals
     y0, y1 = ax.get_ylim()
     for k in ["bias", "loa_low", "loa_high"]:
         if k == "bias" or abs(res[k] - res["bias"]) >= 0.05 * (y1 - y0):
-            ax.text(1.01, res[k], f"{res[k]:.{decimals}f}", transform=ax.get_yaxis_transform(), va="center", fontsize=8, color="0.2")
+            ax.text(1.01, res[k], f"{res[k]:.{decimals}f}", transform=ax.get_yaxis_transform(), va="center", fontsize=value_fs, color="0.2")
 
 
 SAMPLE_HISTOGRAMS = [("OEF", 100, r'$OEF$ (%)', '#00158d'), ("CBVdHb", 100, r'$CBV_{dHb}$ (%)', '#00158d'),
@@ -283,59 +285,166 @@ def set_style_in_vivo():
     sns.set_palette(sns.color_palette(["#00158d", '#0024ed', '#006dc8', "#0fb2db", '#00b6a4', "#00ffaa"], as_cmap=True), n_colors=5)
 
 
-def triplot(long_df, m, res, p_lobes=None, lims=None, step=None):
-    """Two-panel qBOLD-vs-cBOLD figure for one MAP_PAIRS key m.
-    1: cortical GM, one point per subject; 2: lobes, qBOLD (outline) and cBOLD (filled) boxes with each subject's paired values between them,
-    stars from p_lobes ({lobe: p}, e.g. Table 2's Holm p). res = agreement() rows of map m indexed by ROI (for the r [CI] label).
-    Returns (fig, stats DataFrame with the method x lobe rm-ANOVA)."""
+LOBE_MARKERS = dict(zip(LOBES, ["o", "s", "D", "^", "v"]))  # shape + colour per lobe: colour alone does not separate Parietal and Occipital
+PRINT_RC = {"font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7, "xtick.labelsize": 6.5, "ytick.labelsize": 6.5, "legend.fontsize": 6.5,
+            "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
+            "xtick.major.pad": 2, "ytick.major.pad": 2, "lines.linewidth": 1.0}  # print-size figures (full page width 7.5 in = 190 mm): 7 pt text, 6.5 pt ticks
+FS_SMALL, FS_LETTER = 6.5, 10  # in-panel statistics; panel letters
+
+
+def panel_letter(ax, letter):
+    """Bold panel letter above the top-left corner of ax, at a fixed 0.3 in to the left whatever the panel width."""
+    ax.text(0, 1.02, letter, transform=ax.transAxes + ScaledTranslation(-0.3, 0, ax.figure.dpi_scale_trans),
+            fontsize=FS_LETTER, fontweight="bold", ha="left", va="bottom")
+
+
+def lobe_legend(ax):
+    """Lobe legend (marker + colour) just under the x axis of ax (an axis without x tick labels)."""
+    handles = [plt.Line2D([], [], ls="none", marker=LOBE_MARKERS[roi], ms=4, color=color, mec="white", mew=0.5, label=roi) for roi, color in zip(LOBES, LOBE_COLORS)]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=len(LOBES), frameon=False, handletextpad=0.1, columnspacing=0.8)
+
+
+def ba_panel(ax, long_df, m, decimals=1):
+    """Cortical GM Bland-Altman of qBOLD - cBOLD for MAP_PAIRS key m at print size (agreement() computed here: bias, LoA, ICC with bootstrap CIs)."""
+    map_c, map_q = MAP_PAIRS[m]
+    d = paired(long_df, "cortical GM", map_c, map_q)
+    ba_plot(ax, d, agreement(d), label=f"{plot_parameters[m]['map_name']}, cortical GM: qBOLD − cBOLD", unit=plot_parameters[m]["unit"],
+            decimals=decimals, ylim_pct=50, title_fs=7, value_fs=FS_SMALL, s=8, lw=0.8)
+
+
+def corr_panel(ax, long_df, m, lims=None, step=None):
+    """Cortical GM, one point per subject: qBOLD vs cBOLD for MAP_PAIRS key m, regression line with 95 % band, identity line, Pearson r [95 % CI], p (pg.corr)."""
+    map_c, map_q = MAP_PAIRS[m]
+    name, unit = plot_parameters[m]["map_name"], plot_parameters[m]["unit"]
+    gm = paired(long_df, "cortical GM", map_c, map_q)
+    c = pg.corr(gm["cBOLD"], gm["mqBOLD-flowD"])
+    sns.regplot(data=gm, x="cBOLD", y="mqBOLD-flowD", scatter_kws={"s": 6}, line_kws={"lw": 1}, ax=ax, color="black")
+    ax.text(0.05, 0.95, f"r = {c['r'].iloc[0]:.2f} [{c['CI95%'].iloc[0][0]:.2f}, {c['CI95%'].iloc[0][1]:.2f}]\np = {c['p-val'].iloc[0]:.2g}",
+            transform=ax.transAxes, fontsize=FS_SMALL, va="top")
+    ax.set_xlabel(f"cBOLD {name} [{unit}]")
+    ax.set_ylabel(f"qBOLD {name} [{unit}]")
+    if lims is not None:
+        ax.set_xlim(lims); ax.set_ylim(lims)
+        ax.plot(lims, lims, color=".3", linestyle="--", lw=0.8)
+        if step:
+            ticks = np.arange(lims[0], lims[1] + step / 2, step)
+            ax.set_xticks(ticks); ax.set_yticks(ticks)
+    ax.set_box_aspect(1)
+
+
+def triplot_row(axes, long_df, m, p_lobes=None, lims=None, step=None, rm=None, letters="ABC", legend=False, box_aspect=0.75):
+    """One row of the qBOLD-vs-cBOLD agreement figure for MAP_PAIRS key m, drawn on axes = (ax, ax1, ax2), print size.
+    ax: corr_panel(); ax1: lobes, qBOLD (outline) and cBOLD (filled) boxes with each subject's paired values between them, stars from p_lobes
+    ({lobe: p}, e.g. Table 2's Holm p); ax2: within-subject deviations from the subject mean over the 5 lobes (what rm_corr tests; rm = rm_corr row
+    with stat, ci_low, ci_high, p). legend=True puts the lobe legend under ax1. box_aspect: height/width of ax1 (0.75 = same height as the square panels)."""
+    ax, ax1, ax2 = axes
     map_c, map_q = MAP_PAIRS[m]
     name, unit = plot_parameters[m]["map_name"], plot_parameters[m]["unit"]
     lobes_df = pd.concat([paired(long_df, roi, map_c, map_q).assign(ROI=roi) for roi in LOBES], ignore_index=True)
     lobes_long = lobes_df.melt(id_vars=["subject", "ROI"], value_vars=["mqBOLD-flowD", "cBOLD"], var_name="method", value_name="median")
     lobes_long["method"] = lobes_long["method"].map({"mqBOLD-flowD": "qBOLD", "cBOLD": "cBOLD"})
 
-    fig = plt.figure(figsize=(8.5, 3))
-    gs = gridspec.GridSpec(1, 2, figure=fig, wspace=0.35, width_ratios=[30, 40])
-    r_label = lambda r: f"r = {r['r']:.2f} [{r['r_ci_low']:.2f}, {r['r_ci_high']:.2f}]"
+    corr_panel(ax, long_df, m, lims, step)
 
-    # panel 1: cortical GM
-    ax = fig.add_subplot(gs[0])
-    sns.regplot(data=paired(long_df, "cortical GM", map_c, map_q), x="cBOLD", y="mqBOLD-flowD", scatter_kws={"s": 10}, ax=ax, color="black")
-    ax.text(0.05, 0.95, r_label(res.loc["cortical GM"]), transform=ax.transAxes, fontsize=9, va="top")
-    ax.set_xlabel(f"Flow-diff. cBOLD {name}\n[{unit}]")
-    ax.set_ylabel(f"Flow-diff. qBOLD {name}")
-
-    # panel 2: lobes; qBOLD box (outline) left and cBOLD box (filled) right of each lobe position, at ±0.3 (statannotations width=1.2 puts the hue pair there);
-    # each subject's qBOLD and cBOLD values as points between the two boxes, joined by a thin grey line (the pairing the Wilcoxon test uses)
-    ax1 = fig.add_subplot(gs[1])
+    # lobes: qBOLD box left and cBOLD box right of each lobe position at ±0.3 (statannotations width=1.2 puts the hue pair there);
+    # each subject's two values as points between the boxes, joined by a thin grey line (the pairing the Wilcoxon test uses)
     for i, (roi, color) in enumerate(zip(LOBES, LOBE_COLORS)):
         d = lobes_df[lobes_df["ROI"] == roi]
         for col, dx, face, med_color in [("mqBOLD-flowD", -0.3, "none", color), ("cBOLD", 0.3, to_rgba(color, 0.5), "white")]:
-            line = dict(color=color, lw=1.5)
+            line = dict(color=color, lw=0.8)
             ax1.boxplot(d[col], positions=[i + dx], widths=0.15, showfliers=False, patch_artist=True, manage_ticks=False,
-                        boxprops=dict(facecolor=face, edgecolor=color, lw=1.5), medianprops=dict(color=med_color, lw=1.5), whiskerprops=line, capprops=line)
-        for q, c in zip(d["mqBOLD-flowD"], d["cBOLD"]):
-            ax1.plot([i - 0.12, i + 0.12], [q, c], color="0.6", lw=0.6, alpha=0.6, zorder=1)
-        ax1.scatter(np.full(len(d), i - 0.12), d["mqBOLD-flowD"], s=12, facecolor="white", edgecolor=color, linewidth=0.8, zorder=3)
-        ax1.scatter(np.full(len(d), i + 0.12), d["cBOLD"], s=12, color=color, edgecolor="white", linewidth=0.5, zorder=3)
+                        boxprops=dict(facecolor=face, edgecolor=color, lw=0.8), medianprops=dict(color=med_color, lw=0.8), whiskerprops=line, capprops=line)
+        for q, cb in zip(d["mqBOLD-flowD"], d["cBOLD"]):
+            ax1.plot([i - 0.12, i + 0.12], [q, cb], color="0.6", lw=0.4, alpha=0.6, zorder=1)
+        ax1.scatter(np.full(len(d), i - 0.12), d["mqBOLD-flowD"], s=5, marker=LOBE_MARKERS[roi], facecolor="white", edgecolor=color, linewidth=0.5, zorder=3)
+        ax1.scatter(np.full(len(d), i + 0.12), d["cBOLD"], s=5, marker=LOBE_MARKERS[roi], color=color, edgecolor="white", linewidth=0.3, zorder=3)
     ax1.set_xlim(-0.5, len(LOBES) - 0.5)
+    if lims is not None:
+        ax1.set_ylim(lims)
+        if step: ax1.set_yticks(np.arange(lims[0], lims[1] + step / 2, step))
     if p_lobes is not None:
         pairs = [((roi, "qBOLD"), (roi, "cBOLD")) for roi in LOBES]
         annot = Annotator(ax1, pairs, data=lobes_long, x="ROI", y="median", hue="method", order=LOBES, hue_order=["qBOLD", "cBOLD"], plot="boxplot", width=1.2)
-        annot.configure(text_format="star", hide_non_significant=True, line_height=0, loc="outside", verbose=0)
+        annot.configure(text_format="star", hide_non_significant=True, line_height=0, loc="outside", fontsize=7, line_width=0.6, verbose=0)
         annot.set_pvalues_and_annotate([p_lobes[roi] for roi in LOBES])
     ax1.set_xlabel(""); ax1.set_xticks([])
     ax1.set_ylabel(f"{name} [{unit}]")
+    ax1.set_box_aspect(box_aspect)
+    if legend:
+        lobe_legend(ax1)
 
-    if lims is not None:
-        ticks = np.arange(lims[0], lims[1] + step / 2, step) if step else None
-        ax.set_xlim(lims); ax.set_ylim(lims)
-        ax.plot(lims, lims, color=".3", linestyle="--")
-        if ticks is not None: ax.set_xticks(ticks); ax.set_yticks(ticks)
-        ax1.set_ylim(lims)
-        if ticks is not None: ax1.set_yticks(ticks)
+    # within subjects: each subject's mean over the 5 lobes removed from both methods; small points = subject x lobe, large = lobe median with IQR cross
+    dev = lobes_df[["subject", "ROI"]].assign(x=lobes_df["cBOLD"] - lobes_df.groupby("subject")["cBOLD"].transform("mean"),
+                                              y=lobes_df["mqBOLD-flowD"] - lobes_df.groupby("subject")["mqBOLD-flowD"].transform("mean"))
+    L = 1.05 * dev[["x", "y"]].abs().max().max()  # same symmetric range on both axes: identity line at 45°
+    ax2.axhline(0, color="0.85", lw=0.5, zorder=0); ax2.axvline(0, color="0.85", lw=0.5, zorder=0)
+    ax2.plot([-L, L], [-L, L], color=".3", linestyle="--", lw=0.8, zorder=1)
+    for roi, color in zip(LOBES, LOBE_COLORS):
+        d = dev[dev["ROI"] == roi]
+        qx, qy = d["x"].quantile([0.25, 0.5, 0.75]).to_numpy(), d["y"].quantile([0.25, 0.5, 0.75]).to_numpy()
+        ax2.scatter(d["x"], d["y"], s=5, marker=LOBE_MARKERS[roi], color=color, alpha=0.3, linewidth=0, zorder=2)
+        ax2.errorbar(qx[1], qy[1], xerr=[[qx[1] - qx[0]], [qx[2] - qx[1]]], yerr=[[qy[1] - qy[0]], [qy[2] - qy[1]]], fmt=LOBE_MARKERS[roi], ms=4,
+                     color=color, mec="white", mew=0.5, elinewidth=1, capsize=0, zorder=3)
+    ax2.set_xlim(-L, L); ax2.set_ylim(-L, L); ax2.set_box_aspect(1)
+    ax2.set_xlabel(f"cBOLD {name} − subject mean" + ("\n" if len(unit) > 5 else " ") + f"[{unit}]")  # long units (CMRO2) on a second line: the label would overflow the panel
+    ax2.set_ylabel(f"qBOLD {name} − subject mean")
+    if rm is not None:
+        ax2.set_title(f"r$_{{rm}}$ = {rm['stat']:.2f} [{rm['ci_low']:.2f}, {rm['ci_high']:.2f}], p = {rm['p']:.2g}", fontsize=FS_SMALL)
+    for a, letter in zip(axes, letters):
+        panel_letter(a, letter)
 
-    aov = pg.rm_anova(data=lobes_long, dv="median", within=["method", "ROI"], subject="subject").set_index("Source").loc["method * ROI"]
-    stats = pd.DataFrame([{"map": m, "test": "Repeated-measures ANOVA", "param1": "method", "param2": "ROI", "stat": aov["F"], "effect_size_ng2": aov["ng2"],
-                           "p": aov["p-GG-corr"], "correction": "Greenhouse-Geisser", "n_subjects": lobes_df["subject"].nunique(), "n_obs": len(lobes_long)}])
-    return fig, stats
+
+def agreement_figure(long_df, rows):
+    """qBOLD-vs-cBOLD agreement figure at print size: one triplot_row() per entry of rows (dicts of triplot_row() keyword arguments incl. m),
+    then one row of cortical GM Bland-Altman plots, one per map. Panels lettered A, B, C, ..."""
+    letters = iter("ABCDEFGHIJKLMNOP")
+    with plt.rc_context(PRINT_RC):
+        fig = plt.figure(figsize=(7.5, 2.1 * len(rows) + 2.2), layout="constrained")
+        fig.get_layout_engine().set(h_pad=0.02, hspace=0.02)  # tight rows: little space between a row's x labels and the next row's titles
+        gs = fig.add_gridspec(len(rows) + 1, 3, width_ratios=[30, 40, 30], height_ratios=[1] * len(rows) + [0.9])
+        for i, kw in enumerate(rows):
+            axes = [fig.add_subplot(gs[i, j]) for j in range(3)]
+            triplot_row(axes, long_df, letters="".join(next(letters) for _ in range(3)), legend=(i == len(rows) - 1), **kw)
+        ba = gs[len(rows), :].subgridspec(1, len(rows), wspace=0.1)
+        for j, kw in enumerate(rows):
+            ax = fig.add_subplot(ba[j])
+            ba_panel(ax, long_df, kw["m"], decimals=2 if kw["m"] in ("CBV", "MTTcap") else 1)  # CBV ~1.7 mL/100g, MTTcap ~1 s: 2 decimals
+            panel_letter(ax, next(letters))
+    return fig
+
+def lobe_box_panel(ax, wide, m, lims, legend=False):
+    """One qBOLD map across lobes: box (median, IQR) per lobe shifted left; each subject's 5 lobe medians as points on the right, joined by a thin grey line
+    (the pairing Friedman and Wilcoxon use); Wilcoxon-Holm stars when Friedman p < 0.05. wide: subject x ROI rows, one column per map. Returns the lobe_tests() rows."""
+    lo, hi, ticks = lims
+    data = wide[wide["ROI"].isin(LOBES)].rename(columns={m: "median"})[["subject", "ROI", "median"]]
+    for i, (roi, color) in enumerate(zip(LOBES, LOBE_COLORS)):
+        line = dict(color=color, lw=0.8)
+        ax.boxplot(data.loc[data["ROI"] == roi, "median"], positions=[i - 0.15], widths=0.25, showfliers=False, patch_artist=True, manage_ticks=False,
+                   boxprops=dict(facecolor="none", edgecolor=color, lw=0.8), medianprops=line, whiskerprops=line, capprops=line)
+    pts = data.pivot(index="subject", columns="ROI", values="median")[LOBES]
+    xs = np.arange(len(LOBES)) + 0.15
+    for _, row in pts.iterrows():
+        ax.plot(xs, row.to_numpy(), color="0.6", lw=0.4, alpha=0.6, zorder=1)
+    for x, roi, c in zip(xs, LOBES, LOBE_COLORS):
+        ax.scatter(np.full(len(pts), x), pts[roi], s=5, marker=LOBE_MARKERS[roi], color=c, edgecolor="white", linewidth=0.3, zorder=3)
+    ax.set_xlim(-0.6, len(LOBES) - 0.5)
+    ax.set_ylim(lo, hi); ax.set_yticks(ticks)
+    ax.set_xlabel(""); ax.set_xticks([])
+    ax.set_ylabel(f"{plot_parameters[m]['map_name']} [{plot_parameters[m]['unit']}]")
+    if legend:
+        lobe_legend(ax)
+    return lobe_tests(ax, data, m, plot="boxplot", text_offset=0, line_offset=0.004, line_offset_to_group=0.02, fontsize=6.5, line_width=0.5, verbose=0)
+
+def lobe_figure(wide, lims, maps=("CBF", "R2'", "CBV")):
+    """Regional pattern of qBOLD maps across lobes at print size: one square lobe_box_panel() per map (lims = {map: (low, high, ticks)}),
+    lobe legend under the middle panel. Returns (fig, lobe_tests() rows of the maps)."""
+    with plt.rc_context(PRINT_RC):
+        fig = plt.figure(figsize=(7.5, 3.0), layout="constrained")
+        gs = fig.add_gridspec(1, len(maps))
+        stats = []
+        for j, (m, letter) in enumerate(zip(maps, "ABCDEF")):
+            ax = fig.add_subplot(gs[j])
+            stats.append(lobe_box_panel(ax, wide, m, lims[m], legend=(j == len(maps) // 2)))
+            ax.set_box_aspect(1)
+            panel_letter(ax, letter)
+    return fig, pd.concat(stats, ignore_index=True)
