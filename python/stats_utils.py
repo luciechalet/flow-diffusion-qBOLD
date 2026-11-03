@@ -1,4 +1,4 @@
-"""Agreement and lobe statistics for the in vivo comparisons, copied unchanged from the revisions repo (revision_utils.py)."""
+"""Agreement and lobe statistics for the in vivo comparisons."""
 import itertools
 import numpy as np
 import pandas as pd
@@ -48,7 +48,7 @@ def agreement(d, x="cBOLD", y="mqBOLD-flowD", n_boot=5000, seed=0):
     return out
 
 LOBES = ["Frontal", "Temporal", "Insula", "Parietal", "Occipital"]
-LOBE_PAIRS = list(itertools.combinations(LOBES, 2))  # the 10 pairs, same order as the old notebook's lobe_pairs
+LOBE_PAIRS = list(itertools.combinations(LOBES, 2))  
 
 
 def paired(long_df, roi, map_c, map_q, stat="median"):

@@ -1,5 +1,5 @@
 """Simulation helpers for the flow-diffusion qBOLD notebooks: physiological sampling, forward model, inversion scenarios, binned errors.
-Distributions and ranges are those of the submitted article (old simulations notebook, cells 8-9)."""
+Distributions and ranges are those of the submitted article."""
 import numpy as np
 import pandas as pd
 from scipy.stats import truncnorm
@@ -22,7 +22,7 @@ HB_MALE, HB_FEMALE = 13.49, 11.97  # g/dL, Braat et al 2024: fixed-Hb scenario
 CRHO_K = 2.01  # Cρ/k used in vivo (wrapper default) and in all notebooks; calibrate_Crho_k gives the median 2.013 (baseline-CBF cBOLD, GM PVE > 0.5)
 
 def _draw(n, rng):
-    """n independent draws of every PRIORS variable, plus the derived Hct, P50 and CaO2 (old cells 8-9)."""
+    """n independent draws of every PRIORS variable, plus the derived Hct, P50 and CaO2."""
     d = pd.DataFrame({name: truncnorm.rvs((lo - m) / sd, (hi - m) / sd, loc=m, scale=sd, size=n, random_state=rng)
                       for name, (m, sd, lo, hi) in PRIORS.items()})
     d["Hct"] = 3 * d["Hb"] * 1e-2 * 0.85  # Hct ≈ 3 × Hb (g/dL); 85 % of it in the capillaries
@@ -47,7 +47,7 @@ def sample_physiology(n, seed=0):
 
 
 def forward(d, Crho_k):
-    """Forward flow-diffusion qBOLD model (old cell 11): the 'measured' R2' (s-1) and CBF (mL/100g/min) of each sample for a given Cρ/k."""
+    """Forward flow-diffusion qBOLD model: the 'measured' R2' (s-1) and CBF (mL/100g/min) of each sample for a given Cρ/k."""
     d = d.copy()
     d["SO2"] = fm.calc_SO2(d["OEF"], d["Hb"], d["CaO2"])
     d["chi_blood"] = fm.calc_chi_blood(d["SO2"], d["Hct"])
@@ -60,7 +60,7 @@ def forward(d, Crho_k):
 
 
 def calibrate_Crho_k(data_dir, cbold="cBOLD_baselineCBF", roi="cortical GM", PmO2=0):
-    """Per-subject Cρ/k from the shared tables (= revisions notebook 09, cell 4): qBOLD R2' and CBF, cBOLD OEF0, measured Hb, PaO2, PaCO2.
+    """Per-subject Cρ/k from the shared tables: qBOLD R2' and CBF, cBOLD OEF0, measured Hb, PaO2, PaCO2.
     The calibrated value is the median over subjects: 2.013 for cBOLD_baselineCBF, qBOLD R2' and CBF at GM PVE > 0.5, cortical GM, PmO2 = 0."""
     m = pd.read_csv(os.path.join(data_dir, "roi_medians_calibration.csv")).query("ROI == @roi").pivot(index="subject", columns=["method", "map"], values="median")
     p = pd.read_csv(os.path.join(data_dir, "subject_physiology.csv")).set_index("subject").loc[m.index]
@@ -78,14 +78,14 @@ SCENARIOS = ["ideal", "PmO2_0", "PmO2_10", "no_gas", "Hb_male", "Hb_female", "R2
 
 
 def load_sigma_R2p(data_dir):
-    """Per-subject σ_R2' (s-1) propagated from the T2* and T2 noise (old cell 38): sqrt((R2*·σ_T2*/T2*)² + (R2·σ_T2/T2)²)."""
+    """Per-subject σ_R2' (s-1) propagated from the T2* and T2 noise: sqrt((R2*·σ_T2*/T2*)² + (R2·σ_T2/T2)²)."""
     s = pd.read_csv(os.path.join(data_dir, "snr_summary.csv")).set_index("subject")
     R2s, R2 = 1000 / s["T2s_brain_median"], 1000 / s["T2_brain_median"]
     return np.sqrt((R2s * s["sigma_T2s"] / s["T2s_brain_median"])**2 + (R2 * s["sigma_T2"] / s["T2_brain_median"])**2).rename("sigma_R2p")
 
 
 def run_scenario(d, scenario, Crho_k, sigma_R2p=None, seed=1):
-    """Invert the simulated R2' and CBF under one scenario (old cells 12, 18, 25, 30, 40, 45, 50); adds the measured inputs,
+    """Invert the simulated R2' and CBF under one scenario; adds the measured inputs,
     OEF_recovered, CBVdHb_recovered, MCTT_recovered and fval. What the inversion is given, per scenario:
       ideal              everything true
       PmO2_0, PmO2_10    PmO2 fixed to 0 or 10 mmHg

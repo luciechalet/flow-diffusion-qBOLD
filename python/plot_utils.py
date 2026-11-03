@@ -167,7 +167,7 @@ custom_params = {'axes.facecolor': 'white',
 
 
 def set_style():
-    """Figure style of the submitted article (old simulations notebook, cell 1): white axes, light grid, parula palette."""
+    """Figure style of the submitted article : white axes, light grid, parula palette."""
     sns.set_theme(rc=custom_params, palette=sns.color_palette(cm_data))
 
 kdelevels=[.05, .1, .15, .2, .25, .4, .5, .99, 1]
@@ -241,7 +241,7 @@ SAMPLE_HISTOGRAMS = [("OEF", 100, r'$OEF$ (%)', '#00158d'), ("CBVdHb", 100, r'$C
 
 
 def sample_histograms(sim):
-    """Distributions of the simulated physiology, 2 x 3 histograms with KDE (old simulations notebook, cell 10)."""
+    """Distributions of the simulated physiology, 2 x 3 histograms with KDE."""
     fig, axes = plt.subplots(2, 3, figsize=(8, 6), gridspec_kw={"hspace": 0.4, "wspace": 0.2})
     for i, (ax, (col, factor, title, color)) in enumerate(zip(axes.flat, SAMPLE_HISTOGRAMS)):
         sns.histplot(sim[col] * factor, kde=True, bins=30, ax=ax, color=color, stat='frequency', line_kws={'linewidth': 2})
@@ -256,7 +256,7 @@ def sample_histograms(sim):
     return fig
 
 
-# ---------------------------------------------------------------- in vivo figures (revisions repo, revision_utils.py, copied unchanged)
+# ---------------------------------------------------------------- in vivo figures
 # map -> colour range (vmin/vmax), unit, colormap, factor to display units, axis label
 plot_parameters = {'T2':{'vmin':50,'vmax':100,'unit':'ms','cmap':'ocean', 'factor':1, 'map_name':r'T$_2$'},
                    'CBV':{'vmin':0, 'vmax':3, 'unit':'mL/100g','cmap':'hot', 'factor':100, 'map_name':r'CBV$_{dHb}$'},
@@ -284,7 +284,7 @@ def set_style_in_vivo():
 
 
 def triplot(long_df, m, res, p_lobes=None, lims=None, step=None):
-    """Two-panel qBOLD-vs-cBOLD figure for one MAP_PAIRS key m (old notebook cells 28, 29, 36-38; per-lobe regression panel dropped).
+    """Two-panel qBOLD-vs-cBOLD figure for one MAP_PAIRS key m.
     1: cortical GM, one point per subject; 2: lobes, qBOLD (outline) and cBOLD (filled) boxes with each subject's paired values between them,
     stars from p_lobes ({lobe: p}, e.g. Table 2's Holm p). res = agreement() rows of map m indexed by ROI (for the r [CI] label).
     Returns (fig, stats DataFrame with the method x lobe rm-ANOVA)."""
