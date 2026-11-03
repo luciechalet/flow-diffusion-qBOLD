@@ -37,8 +37,8 @@ def calc_P50(PaCO2,HCO3m=24): # Calculate P50 from pH
 def calc_OEF(SO2,Hb,CaO2,phi=1.32): # oxygen extraction fraction (OEF)
     return 1-(SO2*phi*Hb)/CaO2
 
-def calc_CBVdHb(CBF,OEF,CaO2,P50,PmO2,O2conv=44.66,rho=2,k=3,h=2.8): # deoxygenated blood volume fraction (CBVdHb)
-    return rho * (CBF*1e-2 * OEF * CaO2*1e-2 * O2conv) / (k * (P50 * np.pow(2/OEF-1,1/h) - PmO2))
+def calc_CBVdHb(CBF,OEF,CaO2,P50,PmO2,O2conv=44.66,rho=2,k=3,h=2.8,w=0.5): # deoxygenated blood volume fraction (CBVdHb); w: mean capillary SO2 = 1 - w*OEF (0.5 = linear SO2 decline along the capillary)
+    return rho * (CBF*1e-2 * OEF * CaO2*1e-2 * O2conv) / (k * (P50 * np.pow(1/(w*OEF)-1,1/h) - PmO2))
 
 def calc_chi_blood(SO2,Hct,DeltaXi_RBCo_Water=-4*np.pi*0.014,DeltaXi0=4*np.pi*0.264): # magnetic susceptibility of blood (chi_blood) in ppm SI
     return Hct * (DeltaXi0 * (1-SO2) + DeltaXi_RBCo_Water) # optionally, one may remove the shift of the magnetic susceptibility of fully oxygenated RBCs relative to water (DeltaXi_RBCo_Water) under the hypothesis that fully oxygenated RBCs have the same magnetic susceptibility as water, which would result in a simplified equation: xi_blood = Hct * DeltaXi0 * (1-SO2) as found in qBOLD
@@ -56,8 +56,8 @@ def calc_SO2(OEF, Hb, CaO2, phi=1.32):
 def calc_Crho_k(R2p, CBVdHb, chi_blood, rho=2, k=3):
     return R2p / (CBVdHb * chi_blood * Dr_cylinders * (k/rho))
 
-def calc_CBF(CBVdHb,OEF,CaO2,P50,PmO2,O2conv=44.66,rho=2,k=3,h=2.8): # cerebral blood flow (CBF) in mL/100g/min
-    return  (CBVdHb * (k * (P50 * np.pow(2/OEF-1,1/h) - PmO2)) / (rho * (OEF * CaO2*1e-2 * O2conv))) *1e2
+def calc_CBF(CBVdHb,OEF,CaO2,P50,PmO2,O2conv=44.66,rho=2,k=3,h=2.8,w=0.5): # cerebral blood flow (CBF) in mL/100g/min
+    return  (CBVdHb * (k * (P50 * np.pow(1/(w*OEF)-1,1/h) - PmO2)) / (rho * (OEF * CaO2*1e-2 * O2conv))) *1e2
 
 ## flow-diffusion qBOLD functions
 def calc_R2p(CBVdHb,chi_blood,C_factor,Dr_cylinders): # transverse relaxation rate R2' in s⁻¹
