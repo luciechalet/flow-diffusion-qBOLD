@@ -3,6 +3,11 @@ from scipy.signal import fftconvolve
 from scipy.stats import gaussian_kde
 import seaborn as sns
 import matplotlib.pyplot as plt
+import matplotlib.gridspec as gridspec
+import pandas as pd
+import pingouin as pg
+from statannotations.Annotator import Annotator
+from stats_utils import LOBES, paired
 
 def _quantile_to_level(density, quantile):
      """seaborn's iso-proportion -> iso-density mapping (seaborn/distributions.py)."""
@@ -247,3 +252,53 @@ def sample_histograms(sim):
         ax.grid(False)
     sns.despine(fig)
     return fig
+
+
+# ---------------------------------------------------------------- in vivo figures (revisions repo, revision_utils.py, copied unchanged)
+# map -> colour range (vmin/vmax), unit, colormap, factor to display units, axis label
+plot_parameters = {'T2':{'vmin':50,'vmax':100,'unit':'ms','cmap':'ocean', 'factor':1, 'map_name':r'T$_2$'},
+                   'CBV':{'vmin':0, 'vmax':3, 'unit':'mL/100g','cmap':'hot', 'factor':100, 'map_name':r'CBV$_{dHb}$'},
+                   'SO2':{'vmin':20, 'vmax':80, 'unit':'%', 'cmap':'RdBu_r', 'factor':100, 'map_name':r'SO$_2$'},
+                   'T2s':{'vmin':50, 'vmax':100, 'unit':'ms', 'cmap':'ocean', 'factor':1, 'map_name':r'T$_2$*'},
+                   "R2'":{'vmin':10, 'vmax':20, 'unit':'1/s', 'cmap':'ocean', 'factor':1, 'map_name':r"R$_2^\prime$"},
+                   'CBF':{'vmin':0, 'vmax':80, 'unit':'mL/100g/min','cmap':'hot', 'factor':1, 'map_name':r'CBF'},
+                   'MTTcap':{'vmin':0, 'vmax':3, 'unit':'s','cmap':'viridis', 'factor':1, 'map_name':r'MTT$_{cap}$'},
+                   'MTT':{'vmin':0, 'vmax':3, 'unit':'s','cmap':'viridis', 'factor':1, 'map_name':r'MTT'},
+                   'OEF':{'vmin':20, 'vmax':80, 'unit':'%','cmap':'RdBu_r', 'factor':100, 'map_name':r'OEF'},
+                   'CMRO2':{'vmin':0, 'vmax':250, 'unit':'µmol/100g/min','cmap':'magma', 'factor':1, 'map_name':r'CMRO$_2$'},
+                   '[Hb]':{'vmin':10, 'vmax':20, 'unit':'g/dL','cmap':'magma', 'factor':1, 'map_name':r'[Hb]'},
+                   'QSM':{'vmin':-0.025, 'vmax':0.025, 'unit':'ppm SI','cmap':'gray', 'factor':1, 'map_name':r'QSM'},}
+
+LOBE_COLORS = ["#00158d", "#0024ed", "#006dc8", "#0fb2db", "#00b6a4"]  # Frontal, Temporal, Insula, Parietal, Occipital (= LOBES order)
+
+# qBOLD-vs-cBOLD comparisons: name -> (cBOLD map, qBOLD map)
+MAP_PAIRS = {"OEF": ("OEF0", "OEF"), "CMRO2": ("CMRO20", "CMRO2"), "CBV": ("CBV0", "CBV"), "CBF": ("CBF0", "CBF"), "MTTcap": ("MCTT0", "MTTcap")}
+
+
+def set_style_in_vivo():
+    """Figure style of the in vivo figure ticks, no top/right spines, lobe palette."""
+    sns.set_theme(style="ticks", rc={"axes.spines.right": False, "axes.spines.top": False})
+    sns.set_palette(sns.color_palette(["#00158d", '#0024ed', '#006dc8', "#0fb2db", '#00b6a4', "#00ffaa"], as_cmap=True), n_colors=5)
+
+
+def triplot(long_df, m, res, p_lobes=None, lims=None, step=None):
+    """Three-panel qBOLD-vs-cBOLD figure for one MAP_PAIRS key m (old notebook cells 28, 29, 36-38).
+    1: cortical GM, one point per subject; 2: lobes, split violins qBOLD | cBOLD, stars from p_lobes ({lobe: p}, e.g. Table 2's Holm p);
+    3: one regression line per lobe. res = agreement() rows of map m indexed by ROI (for the r [CI] label).
+    Returns (fig, stats DataFrame with the method x lobe rm-ANOVA)."""
+    map_c, map_q = MAP_PAIRS[m]
+    name, unit = plot_parameters[m]["map_name"], plot_parameters[m]["unit"]
+    lobes_df = pd.concat([paired(long_df, roi, map_c, map_q).assign(ROI=roi) for roi in LOBES], ignore_index=True)
+    lobes_long = lobes_df.melt(id_vars=["subject", "ROI"], value_vars=["mqBOLD-flowD", "cBOLD"], var_name="method", value_name="median")
+    lobes_long["method"] = lobes_long["method"].map({"mqBOLD-flowD": "qBOLD", "cBOLD": "cBOLD"})
+
+    fig = plt.figure(figsize=(12, 3))
+    gs = gridspec.GridSpec(1, 3, figure=fig, wspace=0.5, width_ratios=[30, 40, 30])
+    r_label = lambda r: f"r = {r['r']:.2f} [{r['r_ci_low']:.2f}, {r['r_ci_high']:.2f}]"
+
+    # panel 1: cortical GM
+    ax = fig.add_subplot(gs[0])
+    sns.regplot(data=paired(long_df, "cortical GM", map_c, map_q), x="cBOLD", y="mqBOLD-flowD", scatter_kws={"s": 10}, ax=ax, color="black")
+    ax.text(0.05, 0.95, r_label(res.loc["cortical GM"]), transform=ax.transAxes, fontsize=9, va="top")
+    ax.set_xlabel(f"Flow-diff. cBOLD {name}\n[{unit}]")
+    ax.set_ylabel(f"Flow-diff. qBOLD {name}")
