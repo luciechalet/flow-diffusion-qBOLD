@@ -246,6 +246,7 @@ def sample_histograms(sim):
     for i, (ax, (col, factor, title, color)) in enumerate(zip(axes.flat, SAMPLE_HISTOGRAMS)):
         sns.histplot(sim[col] * factor, kde=True, bins=30, ax=ax, color=color, stat='frequency', line_kws={'linewidth': 2})
         ax.set_title(title)
+        ax.text(0, 1.02, "ABCDEF"[i], transform=ax.transAxes, fontsize=16, fontweight="bold", ha="left", va="bottom")
         ax.set_xlabel('')
         if i % 3:  # y label "Frequency" on the first column only, as in the article
             ax.set_ylabel('')
