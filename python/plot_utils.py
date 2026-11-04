@@ -10,6 +10,7 @@ from statannotations.Annotator import Annotator
 from stats_utils import LOBES, paired, agreement, lobe_tests
 from matplotlib.colors import to_rgba
 from matplotlib.transforms import ScaledTranslation
+from matplotlib.patches import Patch
 
 def _quantile_to_level(density, quantile):
      """seaborn's iso-proportion -> iso-density mapping (seaborn/distributions.py)."""
@@ -371,6 +372,10 @@ def triplot_row(axes, long_df, m, p_lobes=None, lims=None, step=None, rm=None, l
     ax1.set_xlabel(""); ax1.set_xticks([])
     ax1.set_ylabel(f"{name} [{unit}]")
     ax1.set_box_aspect(box_aspect)
+    # method key: open box = qBOLD, filled box = cBOLD (R1 minor 4); add_artist keeps it when lobe_legend() sets the axes legend
+    ax1.add_artist(ax1.legend(handles=[Patch(facecolor="none", edgecolor="0.3", lw=0.8, label="qBOLD"),
+                                       Patch(facecolor=to_rgba("0.3", 0.5), edgecolor="0.3", lw=0.8, label="cBOLD")],
+                              loc="upper right", ncol=2, frameon=False, handlelength=1, handletextpad=0.4, columnspacing=0.8))
     if legend:
         lobe_legend(ax1)
 
@@ -388,7 +393,7 @@ def triplot_row(axes, long_df, m, p_lobes=None, lims=None, step=None, rm=None, l
                      color=color, mec="white", mew=0.5, elinewidth=1, capsize=0, zorder=3)
     ax2.set_xlim(-L, L); ax2.set_ylim(-L, L); ax2.set_box_aspect(1)
     ax2.set_xlabel(f"cBOLD {name} − subject mean" + ("\n" if len(unit) > 5 else " ") + f"[{unit}]")  # long units (CMRO2) on a second line: the label would overflow the panel
-    ax2.set_ylabel(f"qBOLD {name} − subject mean")
+    ax2.set_ylabel(f"qBOLD {name} − subject mean" + ("\n" if len(unit) > 5 else " ") + f"[{unit}]")
     if rm is not None:
         ax2.set_title(f"r$_{{rm}}$ = {rm['stat']:.2f} [{rm['ci_low']:.2f}, {rm['ci_high']:.2f}], p = {rm['p']:.2g}", fontsize=FS_SMALL)
     for a, letter in zip(axes, letters):
