@@ -1,6 +1,6 @@
 # Flow-diffusion qBOLD
 
-Code for Chalet et al., *Flow-diffusion qBOLD MRI: a physiology-informed framework for oxygen metabolism mapping* (NeuroImage, under revision).
+Code for Chalet et al., *Flow-diffusion qBOLD MRI: a physiology-informed framework for oxygen metabolism mapping* (NeuroImage).
 
 ## Contents
 
