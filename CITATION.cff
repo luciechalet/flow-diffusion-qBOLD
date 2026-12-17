@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article below."
+title: "Flow-diffusion qBOLD"
+type: software
+authors:
+  - family-names: Chalet
+    given-names: Lucie
+license: MIT
+repository-code: "https://github.com/luciechalet/flow-diffusion-qBOLD"
+version: "1.0"
+date-released: "2026-12-17"
+preferred-citation:
+  type: article
+  title: "Flow-diffusion qBOLD MRI: A physiology-informed framework for oxygen metabolism mapping"
+  journal: "NeuroImage"
+  year: 2026
+  start: 122382
+  issn: "1053-8119"
+  doi: "10.1016/j.neuroimage.2026.122382"
+  authors:
+    - {family-names: Chalet, given-names: Lucie}
+    - {family-names: Di Censo, given-names: Davide}
+    - {family-names: Fear, given-names: Elizabeth J.}
+    - {family-names: Rocco, given-names: Giulia}
+    - {family-names: Pomante, given-names: Sara}
+    - {family-names: Graziano, given-names: Francesca}
+    - {family-names: Carriero, given-names: Manuela}
+    - {family-names: Biondetti, given-names: Emma}
+    - {family-names: Perpetuini, given-names: David}
+    - {family-names: Caporale, given-names: Alessandra S.}
+    - {family-names: Zappalà, given-names: Stefano}
+    - {family-names: Fasano, given-names: Fabrizio}
+    - {family-names: Germuska, given-names: Michael}
+    - {family-names: Wise, given-names: Richard G.}
+    - {family-names: Chiarelli, given-names: Antonio M.}

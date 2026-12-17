@@ -1,6 +1,6 @@
 # Flow-diffusion qBOLD
 
-Code for Chalet et al., *Flow-diffusion qBOLD MRI: a physiology-informed framework for oxygen metabolism mapping* (NeuroImage).
+Code for Chalet et al., *Flow-diffusion qBOLD MRI: a physiology-informed framework for oxygen metabolism mapping*, NeuroImage (2026) 122382, https://doi.org/10.1016/j.neuroimage.2026.122382
 
 ## Contents
 
@@ -51,6 +51,23 @@ Methods in `roi_medians.csv` and `roi_medians_calibration.csv` (every ROI in SPM
 
 Other *in vivo* data used in the article may be shared upon reasonable request to the corresponding author.
 
+## How to cite
+
+If you use this code, please cite the article:
+
+> Chalet L, Di Censo D, Fear EJ, Rocco G, Pomante S, Graziano F, Carriero M, Biondetti E, Perpetuini D, Caporale AS, Zappalà S, Fasano F, Germuska M, Wise RG, Chiarelli AM. Flow-diffusion qBOLD MRI: a physiology-informed framework for oxygen metabolism mapping. *NeuroImage* 2026;122382. https://doi.org/10.1016/j.neuroimage.2026.122382
+
+```bibtex
+@article{chalet_flow-diffusion_2026,
+  title   = {Flow-diffusion {qBOLD} {MRI}: {A} physiology-informed framework for oxygen metabolism mapping},
+  author  = {Chalet, Lucie and Di Censo, Davide and Fear, Elizabeth J. and Rocco, Giulia and Pomante, Sara and Graziano, Francesca and Carriero, Manuela and Biondetti, Emma and Perpetuini, David and Caporale, Alessandra S. and Zappalà, Stefano and Fasano, Fabrizio and Germuska, Michael and Wise, Richard G. and Chiarelli, Antonio M.},
+  journal = {NeuroImage},
+  year    = {2026},
+  pages   = {122382},
+  issn    = {1053-8119},
+  doi     = {10.1016/j.neuroimage.2026.122382}
+}
+```
 
 ## License
 
